@@ -21,3 +21,7 @@ dist-ssr
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Rust and local toolchains
+**/target/
+.tools/

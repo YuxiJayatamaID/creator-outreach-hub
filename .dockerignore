@@ -1,0 +1,9 @@
+.git
+.tools
+node_modules
+dist
+server/target
+**/.env
+**/.env.*
+!**/.env.example
+*.log
