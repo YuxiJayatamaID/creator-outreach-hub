@@ -5,6 +5,7 @@
 .dev.vars
 .dev.vars.*
 node_modules
+**/node_modules
 dist
 server/target
 **/.env

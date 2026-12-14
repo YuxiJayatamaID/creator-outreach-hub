@@ -48,3 +48,13 @@ jobs:
           curl --fail --silent http://127.0.0.1:3001/inbox | grep -q 'Creator Outreach Hub'
           test "$(curl --silent -o /tmp/outreach-error.json -w '%{http_code}' http://127.0.0.1:3001/api/unknown)" = "404"
           python3 -c 'import json; assert json.load(open("/tmp/outreach-error.json"))["error"] == "endpoint_not_found"'
+
+  cloudflare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm --prefix cloudflare ci
+      - run: npm --prefix cloudflare run check

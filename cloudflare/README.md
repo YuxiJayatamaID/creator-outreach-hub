@@ -11,8 +11,8 @@ configuration does not activate or upgrade a paid subscription automatically.
 
 ## Configuration
 
-Install the official CLI (`npm install --save-dev wrangler`) and use
-`npx wrangler whoami` to verify the intended account. In `wrangler.jsonc`, set
+Install the isolated deployment tools (`npm --prefix cloudflare ci`) and use
+`node cloudflare/node_modules/wrangler/bin/wrangler.js whoami` to verify the intended account. In `wrangler.jsonc`, set
 the two public frontend build arguments in `containers[0].images.base.build_vars` if using
 live Supabase. Only the public URL and anon/publishable key belong there.
 Leave them empty to deploy the browser-only demo.
@@ -29,12 +29,12 @@ require a container rollout/restart before already-running containers see them.
 With Docker running, from the repository root:
 
 ```sh
-npx wrangler deploy
+npm run deploy:cloudflare
 ```
 
 Alternatively, connect the repository/branch to a Cloudflare Workers Builds
 project named `personalizedemailreachout`, with deploy command
-`npx wrangler deploy`. Workers Builds provides Docker for the image build.
+`npm --prefix cloudflare ci && npm run deploy:cloudflare`. Workers Builds provides Docker for the image build.
 Keep feature-branch deploys on a separate preview Worker; do not configure
 feature branches to deploy over an existing production Worker.
 

@@ -1,0 +1,10 @@
+{
+  "name": "personalizedemailreachout-cloudflare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy --config ../wrangler.jsonc",
+    "check": "wrangler deploy --config ../wrangler.jsonc --dry-run --containers-rollout=none"
+  },
+  "devDependencies": { "wrangler": "4.173.1" }
+}
