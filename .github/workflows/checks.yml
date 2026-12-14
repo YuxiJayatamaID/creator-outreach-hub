@@ -48,6 +48,13 @@ jobs:
           curl --fail --silent http://127.0.0.1:3001/inbox | grep -q 'Creator Outreach Hub'
           test "$(curl --silent -o /tmp/outreach-error.json -w '%{http_code}' http://127.0.0.1:3001/api/unknown)" = "404"
           python3 -c 'import json; assert json.load(open("/tmp/outreach-error.json"))["error"] == "endpoint_not_found"'
+      - name: Export tested image for deployment
+        run: docker save outreach-smoke | gzip > outreach-image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outreach-linux-image
+          path: outreach-image.tar.gz
+          retention-days: 3
 
   cloudflare:
     runs-on: ubuntu-latest
