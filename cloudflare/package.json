@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy": "wrangler deploy --config ../wrangler.jsonc",
+    "deploy": "wrangler deploy --config ../wrangler.production.jsonc",
+    "deploy:source": "wrangler deploy --config ../wrangler.jsonc",
     "check": "wrangler deploy --config ../wrangler.jsonc --dry-run --containers-rollout=none"
   },
   "devDependencies": { "wrangler": "4.173.1" }
