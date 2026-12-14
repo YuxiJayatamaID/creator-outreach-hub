@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    
+    <linearGradient id="hubBg" x1="36" y1="24" x2="476" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38A1FF" />
+      <stop offset="52%" stop-color="#007AFF" />
+      <stop offset="100%" stop-color="#0048C4" />
+    </linearGradient>
+
+    
+    <radialGradient id="topSheen" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(148 84) rotate(38) scale(360)">
+      <stop offset="0%" stop-color="#9BE3FF" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#007AFF" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <linearGradient id="rimBorder" x1="256" y1="16" x2="256" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.7" />
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#001D54" stop-opacity="0.35" />
+    </linearGradient>
+
+    
+    <linearGradient id="whiteGlass" x1="120" y1="112" x2="392" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#EBF5FF" />
+    </linearGradient>
+
+    
+    <linearGradient id="iceGlass" x1="256" y1="112" x2="392" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DDF2FF" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#9BD4FF" stop-opacity="0.82" />
+    </linearGradient>
+
+    
+    <filter id="hubShadow" x="-16%" y="-16%" width="132%" height="136%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#002266" flood-opacity="0.32" />
+    </filter>
+  </defs>
+
+  
+  <rect x="18" y="18" width="476" height="476" rx="112" fill="url(#hubBg)" />
+  <rect x="18" y="18" width="476" height="476" rx="112" fill="url(#topSheen)" />
+  <rect x="18" y="18" width="476" height="476" rx="112" stroke="url(#rimBorder)" stroke-width="5" />
+
+  
+  <g filter="url(#hubShadow)">
+    
+    <rect x="124" y="116" width="112" height="280" rx="56" fill="url(#whiteGlass)" />
+
+    
+    <circle cx="324" cy="172" r="56" fill="url(#iceGlass)" />
+
+    
+    <path d="M268 252H324C357.137 252 384 278.863 384 312V340C384 373.137 357.137 400 324 400H268V252Z" fill="url(#whiteGlass)" />
+
+    
+    <path d="M294 310L320 328.5C322.4 330.2 325.6 330.2 328 328.5L354 310" stroke="#007AFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

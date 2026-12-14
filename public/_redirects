@@ -1,0 +1,7 @@
+# Cloudflare Pages SPA fallback.
+# The dashboard is a single-page app: every client-side route (/, /inbox,
+# /campaigns, /email-template, /admin) is handled by the same index.html.
+# When a requested path is not a real file, serve index.html so the app's
+# router can display the right view instead of returning a 404.
+
+/*  /index.html  200

@@ -1,0 +1,282 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* ---- Cekat design tokens ---- */
+  --lc-primary-900: #0A2A6B;
+  --lc-primary-700: #0F4299;
+  --lc-primary-600: #1352BF;
+  --lc-primary-500: #2E6BD8;
+  --lc-primary-300: #7EA3E3;
+  --lc-primary-200: #B8CCF0;
+  --lc-primary-100: #DCE6FA;
+  --lc-primary-50: #EAF1FF;
+  --lc-primary-25: #F5F8FF;
+
+  --lc-gray-900: #111827;
+  --lc-gray-700: #374151;
+  --lc-gray-500: #6B7280;
+  --lc-gray-400: #9CA3AF;
+  --lc-gray-300: #D1D5DB;
+  --lc-gray-200: #E5E7EB;
+  --lc-gray-100: #F3F4F6;
+  --lc-gray-50: #F9FAFB;
+  --lc-surface: #FFFFFF;
+  --lc-bg: #F8FAFC;
+
+  --lc-online: #22C55E;
+  --lc-success-bg: #ECFDF5;
+  --lc-error: #EF4444;
+  --lc-error-bg: #FEF2F2;
+  --lc-warning: #F59E0B;
+  --lc-waiting-bg: #FFFBEB;
+  --lc-assigned-bg: #EEF4FF;
+
+  --lc-ai-700: #5B21B6;
+  --lc-ai-600: #7C3AED;
+  --lc-ai-100: #EDE9FE;
+  --lc-ai-50: #F5F3FF;
+
+  --lc-radius-sm: 8px;
+  --lc-radius-md: 14px;
+  --lc-radius-lg: 16px;
+  --lc-radius-bubble: 18px;
+  --lc-radius-pill: 24px;
+  --lc-radius-full: 50px;
+
+  --lc-shadow-soft: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --lc-shadow-card: 0 8px 20px rgba(15, 23, 42, 0.06);
+  --lc-shadow-bubble: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --lc-shadow-cta: 0 10px 22px rgba(19, 82, 191, 0.24);
+  --lc-shadow-send: 0 8px 18px rgba(19, 82, 191, 0.24);
+
+  --lc-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lc-dur-fast: 120ms;
+  --lc-dur: 200ms;
+  --lc-dur-slow: 300ms;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Nunito', system-ui, -apple-system, 'BlinkMacSystemFont', sans-serif;
+  background-color: #f8fafc;
+  color: #1a1d21;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Low-contrast creator doodle image across the app canvas. The white veil
+   keeps the pattern ambient so it never competes with cards or message text. */
+.app-canvas {
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(rgba(248, 250, 252, 0.8), rgba(248, 250, 252, 0.8)),
+    url('./assets/creator-outreach-background.webp');
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+/* Chat wallpaper — a hand-authored, WhatsApp-like doodle canvas behind the
+   message bubbles. No image asset: the tile is inline vector code. */
+/* taste-skill-ignore */
+.chat-wallpaper {
+  background-color: #eef2fa;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%231352bf' stroke-opacity='.08' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 30c6-9 17-6 19 2s-7 13-14 10-8-8-5-12z'/%3E%3Cpath d='M97 22l3 6 6 3-6 3-3 6-3-6-6-3 6-3z'/%3E%3Cpath d='M40 96c-5-5-12-1-10 4 1.5 4 10 9 10 9s8.5-5 10-9c2-5-5-9-10-4z'/%3E%3Cpath d='M112 106h16a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-9l-5 5v-5h-2a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5z'/%3E%3Cpath d='M18 136c5-4 10 4 15 0s10 4 15 0'/%3E%3Cpath d='M73 58v8M69 62h8'/%3E%3Ccircle cx='130' cy='70' r='4.5'/%3E%3Ccircle cx='62' cy='118' r='2'/%3E%3Cpath d='M86 134c3-5 9-3 9 2s-6 6-9 2z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  background-repeat: repeat;
+}
+
+/* Slightly softer, less jarring focus ring than a saturated brand outline */
+:focus-visible {
+  outline: 2px solid rgba(19, 82, 191, 0.45);
+  outline-offset: 2px;
+}
+
+/* Tabular figures for numbers that update / are compared (KPIs, tables). */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide the scrollbar gutter jump on the main content area */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background-color: rgb(214 220 226);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(190 198 205);
+}
+
+/* ------------------------------------------------ */
+/* Cekat motion & interactions (from revamp ref)     */
+/* ------------------------------------------------ */
+
+/* Typing indicator (3 bouncing dots) */
+.typing-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(176 176 176);
+  animation: typingBounce 1.4s ease-in-out infinite both;
+}
+.typing-dot:nth-child(2) {
+  animation-delay: -0.32s;
+}
+.typing-dot:nth-child(3) {
+  animation-delay: -0.64s;
+}
+@keyframes typingBounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+}
+
+/* Message bubble entrance */
+.message-bubble {
+  animation: messageIn 0.25s var(--lc-motion-ease) both;
+}
+@keyframes messageIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Page / panel entrance (fade + rise) */
+.page-enter {
+  animation: pageIn 220ms var(--lc-motion-ease) both;
+}
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Detail panel slide-in from the right */
+.detail-panel-enter {
+  animation: detailPanelIn 260ms var(--lc-motion-ease) both;
+}
+@keyframes detailPanelIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* AI proposal card entrance (slide-up + fade) */
+.ai-proposal {
+  animation: proposalIn 300ms var(--lc-motion-ease) both;
+}
+@keyframes proposalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Status banner transition */
+.status-banner {
+  animation: statusIn 300ms var(--lc-motion-ease) both;
+}
+@keyframes statusIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* List stagger */
+.list-item {
+  animation: listIn 0.3s var(--lc-motion-ease) both;
+}
+.list-item:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.list-item:nth-child(3) {
+  animation-delay: 0.08s;
+}
+@keyframes listIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Skeleton shimmer */
+.skeleton {
+  border-radius: 8px;
+  background: #f3f4f6;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot,
+  .message-bubble,
+  .page-enter,
+  .detail-panel-enter,
+  .ai-proposal,
+  .status-banner,
+  .list-item,
+  .skeleton {
+    animation: none;
+    transition: none;
+  }
+}
