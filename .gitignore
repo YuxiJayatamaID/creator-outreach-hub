@@ -25,3 +25,7 @@ dist-ssr
 # Rust and local toolchains
 **/target/
 .tools/
+.wrangler/
+.cloudflare-build/
+.dev.vars
+.dev.vars.*

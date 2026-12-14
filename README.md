@@ -54,6 +54,11 @@ point to Supabase Storage.
 
 ## API and deployment
 
+For Cloudflare Containers, use the checked-in `wrangler.jsonc` and follow
+[the Cloudflare deployment instructions](cloudflare/README.md). This runs the
+Rust backend and React frontend together; it requires Workers Paid and a
+Docker-capable build environment.
+
 | Endpoint | Behavior |
 | --- | --- |
 | `GET /api/health` | Process health, backend identity, configuration/read-only flags; no credentials |
