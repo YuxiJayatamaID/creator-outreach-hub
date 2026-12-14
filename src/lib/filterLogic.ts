@@ -23,6 +23,13 @@
 
 import { awaitingDays, FOLLOWUP_AFTER_DAYS, type InboxCategory } from './outreachHelpers'
 
+/** Match the visible owner identity and thread, even when the full catalog is loaded. */
+export function matchesInboxSearch(query: string, fields: readonly (string | null | undefined)[]): boolean {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const text = fields.filter(Boolean).join(' ').toLowerCase()
+  return terms.every((term) => text.includes(term))
+}
+
 export interface CategoryDecisionInput {
   /** Server-authoritative "this follow-up is due now" flag. */
   dueFollowup: boolean

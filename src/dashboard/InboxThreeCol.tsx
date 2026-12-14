@@ -52,7 +52,7 @@ import {
   sortMessagesOldestFirst,
   type InboxCategory,
 } from '../lib/outreachHelpers'
-import { decideCategory } from '../lib/filterLogic'
+import { decideCategory, matchesInboxSearch } from '../lib/filterLogic'
 import { cadenceBucketForDays } from '../lib/templateEcosystem'
 import { resolveBulkEmail, shouldSkipBulkTarget } from '../lib/bulkTarget'
 import {
@@ -1729,9 +1729,17 @@ function CreatorDataList({
   }, [ownerList, categoryOfCreator])
 
   const filteredCreators = useMemo(() => {
-    if (filter === 'all') return dedupOwnerList
-    return dedupOwnerList.filter((c) => categoryOfCreator(c.id) === filter)
-  }, [dedupOwnerList, filter, categoryOfCreator])
+    return dedupOwnerList.filter((c) => {
+      if (filter !== 'all' && categoryOfCreator(c.id) !== filter) return false
+      const thread = threadByCreator.get(c.id)
+      const sender = lastMsgMeta[c.id]?.direction === 'inbound' ? lastMsgMeta[c.id].fromAddress : undefined
+      const record = c.email || !sender ? c : { ...c, email: sender }
+      return matchesInboxSearch(q, [
+        displayName(record), record.email, c.normalizedEmail,
+        c.normalizedTiktok, c.tiktokLink, sender, thread?.subject,
+      ])
+    })
+  }, [dedupOwnerList, filter, categoryOfCreator, q, threadByCreator, lastMsgMeta])
 
   // Bulk "Select all" — operates on the VISIBLE (matching) inbox list. The
   // Performa tab has its own action flow, so select-all is scoped to inbox.
