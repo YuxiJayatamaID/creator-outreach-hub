@@ -55,6 +55,10 @@ pub fn app(config: Config) -> Result<Router, reqwest::Error> {
             header::CACHE_CONTROL,
             HeaderValue::from_static("no-store"),
         ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::REFERRER_POLICY,
+            HeaderValue::from_static("no-referrer"),
+        ))
         .with_state(state);
     Ok(api.fallback_service(files))
 }

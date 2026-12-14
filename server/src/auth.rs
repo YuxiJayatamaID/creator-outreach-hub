@@ -414,21 +414,22 @@ pub(crate) async fn callback(
         Ok(v) => v,
         Err(_) => return failure("failed"),
     };
-    if let Ok(claims) = token.claims(&verifier, &nonce) {
-        if let Some(expected) = claims.access_token_hash() {
-            let Ok(actual) = token
-                .signing_alg()
-                .and_then(|alg| token.signing_key(&verifier).map(|key| (alg, key)))
-                .map_err(|_| ())
-                .and_then(|(alg, key)| {
-                    AccessTokenHash::from_token(response.access_token(), alg, key).map_err(|_| ())
-                })
-            else {
-                return failure("failed");
-            };
-            if actual != *expected {
-                return failure("failed");
-            }
+    let Ok(claims) = token.claims(&verifier, &nonce) else {
+        return failure("failed");
+    };
+    if let Some(expected) = claims.access_token_hash() {
+        let Ok(actual) = token
+            .signing_alg()
+            .and_then(|alg| token.signing_key(&verifier).map(|key| (alg, key)))
+            .map_err(|_| ())
+            .and_then(|(alg, key)| {
+                AccessTokenHash::from_token(response.access_token(), alg, key).map_err(|_| ())
+            })
+        else {
+            return failure("failed");
+        };
+        if actual != *expected {
+            return failure("failed");
         }
     }
     let mut result = Redirect::to("/").into_response();
