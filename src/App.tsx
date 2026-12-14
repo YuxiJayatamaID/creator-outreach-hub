@@ -11,6 +11,8 @@ import { getOutreachService, setOutreachService } from './services/outreach.serv
 import { SupabaseRepository } from './services/repositories/SupabaseRepository'
 import { MockRepository } from './services/repositories/MockRepository'
 import { getSupabaseClient } from './lib/supabase'
+import { useCompanyAuth } from './hooks/useCompanyAuth'
+import { CompanyWelcome, MicrosoftLoginGate } from './components/auth/MicrosoftLoginGate'
 
 // Page-level code-splitting: each dashboard page is its own chunk, so only the
 // active page's JS is downloaded and parsed. This keeps initial load light.
@@ -134,7 +136,7 @@ function LocalEntry() {
   )
 }
 
-export default function App() {
+function LegacyApp() {
   if (!SUPABASE_CONFIGURED) {
     let localMode = false
     try {
@@ -145,4 +147,13 @@ export default function App() {
     return localMode ? <LocalDemoApp /> : <LocalEntry />
   }
   return <SupabaseApp />
+}
+
+export default function App() {
+  const { state, signOut } = useCompanyAuth()
+  if (state.status === 'loading') return <Splash />
+  if (state.status === 'error') return <ConnectionError message={state.message} />
+  if (state.status === 'signed-out') return <MicrosoftLoginGate />
+  if (state.status === 'signed-in') return <CompanyWelcome state={state} signOut={signOut} />
+  return <LegacyApp />
 }

@@ -28,6 +28,11 @@ export class OutreachContainer extends DurableObject {
           SUPABASE_ANON_KEY: this.env.SUPABASE_ANON_KEY || '',
           HUB_READ_ONLY: this.env.HUB_READ_ONLY || 'true',
           MONITOR_API_URL: this.env.MONITOR_API_URL || '',
+          APP_ORIGIN: this.env.APP_ORIGIN || '',
+          ENTRA_TENANT_ID: this.env.ENTRA_TENANT_ID || '',
+          ENTRA_CLIENT_ID: this.env.ENTRA_CLIENT_ID || '',
+          ENTRA_CLIENT_SECRET: this.env.ENTRA_CLIENT_SECRET || '',
+          AUTH_COOKIE_KEY: this.env.AUTH_COOKIE_KEY || '',
         },
       })
     }

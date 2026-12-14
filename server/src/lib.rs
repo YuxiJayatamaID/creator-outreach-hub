@@ -1,3 +1,4 @@
+pub mod auth;
 pub mod config;
 mod policy;
 
@@ -9,7 +10,7 @@ use axum::{
     extract::{Request, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     response::{IntoResponse, Response},
-    routing::{any, get},
+    routing::{any, get, post},
 };
 use config::Config;
 use reqwest::Client;
@@ -41,6 +42,11 @@ pub fn app(config: Config) -> Result<Router, reqwest::Error> {
     };
     let api = Router::new()
         .route("/api/health", get(health))
+        .route("/api/auth/config", get(auth::configuration))
+        .route("/api/auth/me", get(auth::me))
+        .route("/api/auth/microsoft", get(auth::start))
+        .route("/api/auth/callback", get(auth::callback))
+        .route("/api/auth/logout", post(auth::logout))
         .route("/api/supabase/{*path}", any(supabase))
         .route("/api/v1/sample-requests", any(monitor))
         .route("/api", any(not_found))
@@ -55,7 +61,7 @@ pub fn app(config: Config) -> Result<Router, reqwest::Error> {
 
 async fn health(State(state): State<AppState>) -> Json<Value> {
     Json(
-        json!({ "ok": true, "backend": "rust", "supabaseConfigured": state.config.supabase_url.is_some(), "readOnly": state.config.read_only }),
+        json!({ "ok": true, "backend": "rust", "supabaseConfigured": state.config.supabase_url.is_some(), "entraConfigured": state.config.entra.is_some(), "readOnly": state.config.read_only }),
     )
 }
 
@@ -74,6 +80,11 @@ fn error(status: StatusCode, message: &str) -> Response {
 /// Validate the actual session with Supabase Auth. Never trust decoded JWT
 /// claims alone, never replace the caller token with a service-role key.
 async fn authenticate(state: &AppState, headers: &HeaderMap) -> Result<HeaderValue, Response> {
+    // Entra sign-in establishes identity only. Company data needs a separately
+    // reviewed PIC-scoped adapter; never fall through to the legacy gateway.
+    if state.config.entra.is_some() {
+        return Err(error(StatusCode::FORBIDDEN, "company_data_not_connected"));
+    }
     let Some(base) = &state.config.supabase_url else {
         return Err(error(
             StatusCode::SERVICE_UNAVAILABLE,

@@ -79,6 +79,7 @@ async fn echo(request: Request) -> Response {
 
 fn config(upstream: &Upstream, read_only: bool) -> Config {
     Config {
+        entra: None,
         supabase_url: Some(upstream.url.clone()),
         supabase_anon_key: "configured-public-key".into(),
         monitor_url: Some(upstream.url.clone()),
