@@ -18,6 +18,7 @@ use tokio_postgres::{
 };
 
 const READER_ROLE: &str = "creator_outreach_reader";
+const SUPABASE_CA: &[u8] = include_bytes!("../certs/supabase-prod-ca-2021.crt");
 const MAILBOX_SQL: &str = "SELECT b.mailbox,b.pic,b.mode FROM usee_workspace.ew_mailboxes b JOIN usee_workspace.members u ON u.id=b.owner WHERE u.identity=$1 AND u.status='active' AND b.status='verified' ORDER BY b.mailbox";
 const MESSAGE_COLUMNS: &str = "m.mailbox,m.message_id,m.conversation,m.direction,m.at,left(m.sender,320),left(m.recipients,4000),left(coalesce(m.subject,''),2000),left(coalesce(m.preview,''),10000),coalesce(m.web_link,'')";
 const SCOPED_MESSAGES: &str = " FROM usee_workspace.ew_messages m JOIN usee_workspace.ew_mailboxes b ON b.mailbox=m.mailbox JOIN usee_workspace.members u ON u.id=b.owner WHERE u.identity=$1 AND u.status='active' AND b.status='verified' AND b.mailbox=$2";
@@ -82,9 +83,7 @@ impl ReaderConfig {
             .map_err(|_| ReadError::Unavailable)?
             .map_err(|_| ReadError::Unavailable)?;
         let tls = MakeTlsConnector::new(
-            native_tls::TlsConnector::builder()
-                .build()
-                .map_err(|_| ReadError::Unavailable)?,
+            verified_reader_tls(SUPABASE_CA).map_err(|_| ReadError::Unavailable)?,
         );
         let (mut client, connection) = timeout(Duration::from_secs(5), self.db.connect(tls))
             .await
@@ -132,6 +131,13 @@ impl ReaderConfig {
         task.abort();
         result
     }
+}
+// Supabase's database CA is private PKI, so it is not in the operating system's
+// public root store. Add it only to this reader; keep chain/hostname checks on.
+fn verified_reader_tls(ca_pem: &[u8]) -> Result<native_tls::TlsConnector, native_tls::Error> {
+    native_tls::TlsConnector::builder()
+        .add_root_certificate(native_tls::Certificate::from_pem(ca_pem)?)
+        .build()
 }
 async fn require_mailbox(
     tx: &tokio_postgres::Transaction<'_>,
@@ -332,6 +338,54 @@ mod tests {
         ] {
             assert!(ReaderConfig::new(&url, &project).is_err());
         }
+    }
+    #[test]
+    #[ignore = "Requires the isolated synthetic TLS certificates generated in CI"]
+    fn reader_tls_verifies_certificate_authority_and_hostname() {
+        use std::{fs, net::TcpListener, thread};
+
+        let ca = fs::read(env::var("USEE_TEST_TLS_CA").expect("synthetic CA path")).unwrap();
+        let cert = fs::read(env::var("USEE_TEST_TLS_CERT").expect("synthetic cert path")).unwrap();
+        let key = fs::read(env::var("USEE_TEST_TLS_KEY").expect("synthetic key path")).unwrap();
+        let identity = native_tls::Identity::from_pkcs8(&cert, &key).unwrap();
+        let acceptor = native_tls::TlsAcceptor::new(identity).unwrap();
+
+        let handshake = |connector: native_tls::TlsConnector, hostname: &str| {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap();
+            let acceptor = acceptor.clone();
+            let server = thread::spawn(move || {
+                let (stream, _) = listener.accept().unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(3)))
+                    .unwrap();
+                stream
+                    .set_write_timeout(Some(Duration::from_secs(3)))
+                    .unwrap();
+                let _ = acceptor.accept(stream);
+            });
+            let socket = std::net::TcpStream::connect(address).unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+            socket
+                .set_write_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+            let success = connector.connect(hostname, socket).is_ok();
+            server.join().unwrap();
+            success
+        };
+
+        assert!(handshake(verified_reader_tls(&ca).unwrap(), "localhost"));
+        assert!(!handshake(
+            verified_reader_tls(&ca).unwrap(),
+            "wrong.example.invalid"
+        ));
+        assert!(!handshake(
+            verified_reader_tls(SUPABASE_CA).unwrap(),
+            "localhost"
+        ));
+        assert!(verified_reader_tls(b"invalid certificate").is_err());
     }
     #[test]
     fn outlook_links_and_query_fields_cannot_bypass_scope() {
