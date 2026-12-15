@@ -4,7 +4,7 @@
 - Verified date: 2026-12-15
 - Worker version: `53f94ffe-dbf8-490e-b7b0-2e66f8d246dc`
 - Image source commit: `9227d6f3fa4384b2d3708216505082e257ae5235`
-- Image build and smoke-test run: https://github.com/YuxiJayatamaID/personalizedemailreachout/actions/runs/49275106335
+- Image build and smoke-test run: https://github.com/YuxiJayatamaID/creator-outreach-hub/actions/runs/49275106335
 - Pinned image: see `release.json` and `../wrangler.production.jsonc`.
 
 The deployed image was built and tested in GitHub Actions, downloaded locally,

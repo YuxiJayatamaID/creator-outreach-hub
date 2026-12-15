@@ -1,4 +1,4 @@
-# personalizedemailreachout
+# Creator Outreach Hub
 this is personalized email that diffrent from outlook -- created straight from helmi yesir
 
 ## Rust backend
@@ -86,11 +86,11 @@ Rust service; its current SPA redirect alone cannot host the API.
 A combined Docker image is included:
 
 ```sh
-docker build -t personalizedemailreachout \
+docker build -t creator-outreach-hub \
   --build-arg VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
   --build-arg VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_KEY .
 docker run --rm -p 3001:3001 --env-file server/.env \
-  -e BIND_ADDRESS=0.0.0.0:3001 personalizedemailreachout
+  -e BIND_ADDRESS=0.0.0.0:3001 creator-outreach-hub
 ```
 
 Frontend values are public build arguments. Server values are supplied only at
