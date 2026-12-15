@@ -15,6 +15,32 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      - name: Verify database TLS certificate and hostname checks
+        shell: bash
+        run: |
+          tls_dir=$(mktemp -d)
+          trap 'rm -rf "$tls_dir"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -keyout "$tls_dir/ca.key" -out "$tls_dir/ca.pem" \
+            -subj '/CN=Synthetic Reader Test CA' \
+            -addext 'basicConstraints=critical,CA:TRUE' \
+            -addext 'keyUsage=critical,keyCertSign,cRLSign'
+          openssl req -newkey rsa:2048 -nodes \
+            -keyout "$tls_dir/server.key" -out "$tls_dir/server.csr" \
+            -subj '/CN=localhost'
+          cat > "$tls_dir/extensions.cnf" <<'EOF'
+          basicConstraints=critical,CA:FALSE
+          keyUsage=critical,digitalSignature,keyEncipherment
+          extendedKeyUsage=serverAuth
+          subjectAltName=DNS:localhost
+          EOF
+          openssl x509 -req -in "$tls_dir/server.csr" \
+            -CA "$tls_dir/ca.pem" -CAkey "$tls_dir/ca.key" -CAcreateserial \
+            -days 1 -out "$tls_dir/server.pem" -extfile "$tls_dir/extensions.cnf"
+          USEE_TEST_TLS_CA="$tls_dir/ca.pem" \
+          USEE_TEST_TLS_CERT="$tls_dir/server.pem" \
+          USEE_TEST_TLS_KEY="$tls_dir/server.key" \
+            cargo test --locked reader_tls_verifies_certificate_authority_and_hostname -- --ignored
 
   frontend:
     runs-on: ubuntu-latest
