@@ -56,6 +56,12 @@ export default defineConfig({
     // Allow reviewing the app through quick tunnels (e.g. Cloudflare
     // TryCloudflare) without Vite rejecting the tunnel Host header.
     allowedHosts: ['.trycloudflare.com'],
+    proxy: {
+      '/api': {
+        target: process.env.HUB_DEV_BACKEND_URL || 'http://127.0.0.1:3001',
+        changeOrigin: true,
+      },
+    },
   },
   preview: {
     port: 4174,

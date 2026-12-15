@@ -157,6 +157,29 @@ describe('MockRepository', () => {
     expect(dueIds[0]).toBe(alice.id)
   })
 
+  it('counts unique contacted respondents, not inbound message volume, in reply rate', async () => {
+    for (const creatorId of ['alice', 'bob', 'cara']) {
+      await repo.addMessage(inbound(`${creatorId}@example.com`, 'Outreach', 'Hello', { creatorId, direction: 'outbound', toAddress: `${creatorId}@example.com` }))
+    }
+    for (const [creatorId, body] of [['alice', 'Reply one'], ['alice', 'Reply two'], ['unsolicited', 'Unsolicited inbound']]) {
+      await repo.addMessage(inbound(`${creatorId}@example.com`, 'Outreach', body, { creatorId }))
+    }
+    const { summary } = await repo.getAnalytics()
+    expect(summary.uniqueCreatorsContacted).toBe(3)
+    expect(summary.replies).toBe(3)
+    expect(summary.replyRate).toBe(33.3)
+    expect(summary.conversionRates.replyRate).toBe(33.3)
+  })
+
+  it('does not treat unknown creator ids or unsolicited mail as contacted creators', async () => {
+    await repo.addMessage(inbound('unknown@example.com', 'Unknown', 'Hello', { direction: 'outbound' }))
+    await repo.addMessage(inbound('unknown@example.com', 'Unknown', 'Hi'))
+    const { summary } = await repo.getAnalytics()
+    expect(summary.uniqueCreatorsContacted).toBe(0)
+    expect(summary.replies).toBe(1)
+    expect(summary.replyRate).toBe(0)
+  })
+
   it('rejecting a candidate records no status event', async () => {
     await repo.importMessages({
       filename: 'c.csv',

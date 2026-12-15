@@ -1,8 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { decideCategory, type CategoryDecisionInput } from './filterLogic'
+import { decideCategory, matchesInboxSearch, type CategoryDecisionInput } from './filterLogic'
 
 const DAY = 86_400_000
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString()
+
+describe('Inbox search after full catalog enrichment', () => {
+  const owners = [
+    ['Alice', 'alice@example.com', '@alice.tok', 'Collaboration inquiry'],
+    ['Bob', 'bob@example.com', '@bob.tok', 'Hi there'],
+    ['Cara', 'cara@example.com', '@cara.tok', 'Paid Collaboration'],
+  ]
+
+  it('filters the complete owner list instead of restoring every catalog match', () => {
+    expect(owners.filter((fields) => matchesInboxSearch('Alice', fields))).toEqual([owners[0]])
+    expect(owners.filter((fields) => matchesInboxSearch('nobody-matches', fields))).toEqual([])
+  })
+
+  it('supports email, handle, thread subject and case-insensitive multiword queries', () => {
+    for (const query of ['alice@example.com', '@ALICE.TOK', 'collaboration inquiry', ' ALICE inquiry ']) {
+      expect(matchesInboxSearch(query, owners[0])).toBe(true)
+    }
+    expect(matchesInboxSearch('alice nonexistent', owners[0])).toBe(false)
+  })
+
+  it('matches unmatched-thread fallback identities and resets on an empty query', () => {
+    expect(matchesInboxSearch('new.sender', [undefined, null, 'new.sender@example.com'])).toBe(true)
+    expect(matchesInboxSearch('Sample request', [null, 'Sample request'])).toBe(true)
+    expect(owners.filter((fields) => matchesInboxSearch('  ', fields))).toEqual(owners)
+    expect(matchesInboxSearch('Alice', [null, undefined])).toBe(false)
+  })
+})
 
 const base = (over: Partial<CategoryDecisionInput> = {}): CategoryDecisionInput => ({
   dueFollowup: false,

@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "deploy:cloudflare": "npm --prefix cloudflare run deploy",
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "test:verify-staging": "node --test scripts/verify_staging_deployment.test.mjs",

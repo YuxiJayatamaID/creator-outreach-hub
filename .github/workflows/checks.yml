@@ -1,0 +1,67 @@
+name: Checks
+on: [push, pull_request]
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Legacy replyEngine tests depend on Edge Function sources absent from this repo.
+      - run: npm test -- --exclude src/lib/replyEngine.test.ts
+      - run: npm run build
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t outreach-smoke .
+      - name: Verify Rust image and SPA routing
+        shell: bash
+        run: |
+          docker run --detach --name outreach-smoke -p 127.0.0.1:3001:3001 outreach-smoke
+          trap 'docker logs outreach-smoke; docker rm -f outreach-smoke' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3001/api/health > /tmp/outreach-health.json; then break; fi
+            sleep 1
+          done
+          python3 -c 'import json; h=json.load(open("/tmp/outreach-health.json")); assert h["backend"] == "rust" and h["ok"] and h["readOnly"]'
+          curl --fail --silent http://127.0.0.1:3001/ | grep -q 'Creator Outreach Hub'
+          curl --fail --silent http://127.0.0.1:3001/inbox | grep -q 'Creator Outreach Hub'
+          test "$(curl --silent -o /tmp/outreach-error.json -w '%{http_code}' http://127.0.0.1:3001/api/unknown)" = "404"
+          python3 -c 'import json; assert json.load(open("/tmp/outreach-error.json"))["error"] == "endpoint_not_found"'
+      - name: Export tested image for deployment
+        run: docker save outreach-smoke | gzip > outreach-image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outreach-linux-image
+          path: outreach-image.tar.gz
+          retention-days: 3
+
+  cloudflare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm --prefix cloudflare ci
+      - run: npm --prefix cloudflare run check

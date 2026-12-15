@@ -9,6 +9,7 @@
  * instead of crashing to a blank page. The client is created once and cached.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createBackendFetch } from './backendFetch'
 
 let cachedClient: SupabaseClient | null = null
 
@@ -26,9 +27,11 @@ function requireEnv(name: 'VITE_SUPABASE_URL' | 'VITE_SUPABASE_ANON_KEY'): strin
 /** Create (once) and return the Supabase client. Throws if env vars are missing. */
 export function getSupabaseClient(): SupabaseClient {
   if (!cachedClient) {
+    const url = requireEnv('VITE_SUPABASE_URL')
     cachedClient = createClient(
-      requireEnv('VITE_SUPABASE_URL'),
+      url,
       requireEnv('VITE_SUPABASE_ANON_KEY'),
+      { global: { fetch: createBackendFetch(url, import.meta.env.VITE_BACKEND_PATH) } },
     )
   }
   return cachedClient

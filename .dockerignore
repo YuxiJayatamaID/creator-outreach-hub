@@ -1,0 +1,14 @@
+.git
+.tools
+.wrangler
+.cloudflare-build
+.dev.vars
+.dev.vars.*
+node_modules
+**/node_modules
+dist
+server/target
+**/.env
+**/.env.*
+!**/.env.example
+*.log

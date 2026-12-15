@@ -57,6 +57,7 @@ import type {
 } from '../../types/outreach'
 import { baseSubject, messageHashOf, normalizeEmail } from '../../lib/email'
 import { dueFollowUpStage } from '../../lib/followUpCadence'
+import { clampedPct } from '../../lib/metricRate'
 import { DEFAULT_TEMPLATE_FOLDERS } from '../../dashboard/data'
 
 const STORAGE_KEY = 'coh.mock.state.v1'
@@ -1114,13 +1115,22 @@ export class MockRepository implements OutreachService {
     const events = this.state.statusEvents
     const messages = this.state.messages
 
-    const uniqueContacted = new Set(messages.filter((m) => m.direction === 'outbound').map((m) => m.creatorId)).size
+    // Match production analytics: unique known creators who received outreach,
+    // and the subset who replied. Repeated or unsolicited inbound mail is not
+    // another contacted creator; unknown (null) ids are not an identity.
+    const contactedIds = new Set(messages
+      .filter((m) => m.direction === 'outbound' && m.creatorId)
+      .map((m) => m.creatorId))
+    const repliedContactedIds = new Set(messages
+      .filter((m) => m.direction === 'inbound' && m.creatorId && contactedIds.has(m.creatorId))
+      .map((m) => m.creatorId))
+    const uniqueContacted = contactedIds.size
     const replies = messages.filter((m) => m.direction === 'inbound').length
     const interested = events.filter((e) => e.workflow === 'sample' && e.status === 'interested').length
     const showcaseUpdated = events.filter((e) => e.workflow === 'sample' && e.status === 'showcase_updated').length
     const paidNegotiating = events.filter((e) => e.workflow === 'paid' && e.status === 'negotiating').length
 
-    const replyRate = uniqueContacted > 0 ? (replies / uniqueContacted) * 100 : 0
+    const replyRate = clampedPct(repliedContactedIds.size, uniqueContacted)
 
     return {
       period: filters?.from || filters?.to ? { from: filters.from, to: filters.to } : undefined,
