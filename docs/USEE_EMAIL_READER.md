@@ -14,8 +14,22 @@ credential aplikasi dan tidak dipindahkan ke server website.
 Kode sudah terpasang di staging pada 15 Desember 2026 dan tergabung melalui
 [PR #2](https://github.com/YuxiJayatamaID/creator-outreach-hub/pull/2).
 [Pemeriksaan kode dan fixture PostgreSQL](https://github.com/YuxiJayatamaID/creator-outreach-hub/actions/runs/49490517197)
-lulus. Pemeriksaan live masih menunjukkan `companyReaderConfigured:false` dan
-Entra belum aktif; koneksi ke email perusahaan belum dapat dinyatakan berhasil.
+lulus.
+
+Pemeriksaan sesudah pengaturan IT pada 15 Desember 2026:
+
+- Staging: `entraConfigured:true` dan `companyReaderConfigured:false`.
+- Daftar nama secret staging memuat lima pengaturan Entra, tetapi belum memuat
+  `USEE_DATABASE_URL`. Nilai secret tidak dibaca atau ditampilkan.
+- Metadata USEE Database menunjukkan role `creator_outreach_reader` belum ada;
+  grant kolom dan policy reader tersebut juga belum ada.
+- Login Microsoft sudah aktif. Pembacaan data PIC masih menunggu pemasangan
+  akun reader dan koneksi database, lalu uji akses dengan akun pilot.
+
+IT perlu melanjutkan bagian **Pekerjaan IT yang diperlukan** di bawah: siapkan
+akun baca terbatas, pasang secret `USEE_DATABASE_URL`, pastikan `USEE_PROJECT_REF`
+sesuai project perusahaan, lalu restart/rollout container staging. Pengaturan
+Entra yang sudah berhasil tidak perlu diulang untuk langkah koneksi database ini.
 
 Sumber yang diperlukan hanya:
 
