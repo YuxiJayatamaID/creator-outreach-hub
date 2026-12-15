@@ -1,4 +1,4 @@
 {
-  "sourceCommit": "ae5394e4f9bc369dc6b17a212faf788928fd93fc",
-  "image": "registry.cloudflare.com/eb6cf93ef06f8f01a1b07c9a9f8c8573/personalizedemailreachout@sha256:e467d9164df4ecbe7ba3df2e63ee42d62f7562b5410d5babb1deeabb7421fc93"
+  "sourceCommit": "9227d6f3fa4384b2d3708216505082e257ae5235",
+  "image": "registry.cloudflare.com/eb6cf93ef06f8f01a1b07c9a9f8c8573/personalizedemailreachout@sha256:1dcc3962ad1ad41982221c59941ca370f82b91df837960cc930983230e403605"
 }

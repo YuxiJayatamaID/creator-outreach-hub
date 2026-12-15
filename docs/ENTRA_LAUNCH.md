@@ -4,6 +4,11 @@ Status 14 Desember 2026: implementasi login disiapkan terpisah dari integrasi
 data PIC. Target uji pengguna adalah akun Helmi. Login tidak mengaktifkan
 pembacaan/kirim email atau akses database perusahaan.
 
+Pembaruan 15 Desember 2026: kode sudah terpasang pada deployment Cloudflare
+yang tercatat di `cloudflare/DEPLOYMENT.md`. Pemeriksaan live mengonfirmasi
+`configured:false` dan `dataConnected:false`. Login Microsoft dan uji akun
+pilot belum dilakukan; konfigurasi Entra masih perlu diselesaikan.
+
 ## Pengaturan aplikasi Microsoft
 
 Periksa App Registration USEE yang sudah disetujui sebelum memutuskan memakai
