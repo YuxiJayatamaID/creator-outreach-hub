@@ -29,6 +29,33 @@ jobs:
       - run: npm test -- --exclude src/lib/replyEngine.test.ts
       - run: npm run build
 
+  usee-reader:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: synthetic-ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Create isolated synthetic email database and reader
+        env:
+          PGPASSWORD: synthetic-ci-only
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f server/tests/fixtures/usee-readonly.sql
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f docs/sql/usee-reader-access.sql
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "ALTER ROLE creator_outreach_reader LOGIN PASSWORD 'synthetic-reader-only'"
+      - name: Verify PIC isolation and read-only source behavior
+        env:
+          USEE_TEST_ADMIN_URL: postgres://postgres:synthetic-ci-only@127.0.0.1:5432/postgres
+          USEE_TEST_READER_URL: postgres://creator_outreach_reader:synthetic-reader-only@127.0.0.1:5432/postgres
+        run: cargo test --manifest-path server/Cargo.toml --locked postgres_reader_isolation -- --ignored
+
   container:
     runs-on: ubuntu-latest
     steps:

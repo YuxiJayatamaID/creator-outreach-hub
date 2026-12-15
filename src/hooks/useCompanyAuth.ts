@@ -4,7 +4,7 @@ export type CompanyAuthState =
   | { status: 'loading' }
   | { status: 'disabled' }
   | { status: 'signed-out' }
-  | { status: 'signed-in'; user: { id: string; name: string; email?: string | null }; csrfToken: string }
+  | { status: 'signed-in'; user: { id: string; name: string; email?: string | null }; csrfToken: string; companyReaderConfigured: boolean }
   | { status: 'error'; message: string }
 
 export async function loadCompanyAuth(signal?: AbortSignal): Promise<CompanyAuthState> {
@@ -24,7 +24,7 @@ export async function loadCompanyAuth(signal?: AbortSignal): Promise<CompanyAuth
   if (typeof data?.user?.id !== 'string' || typeof data?.user?.name !== 'string' || typeof data?.csrfToken !== 'string') {
     throw new Error('Sesi Microsoft tidak valid. Silakan masuk kembali.')
   }
-  return { status: 'signed-in', user: data.user, csrfToken: data.csrfToken }
+  return { status: 'signed-in', user: data.user, csrfToken: data.csrfToken, companyReaderConfigured: data.companyReaderConfigured === true }
 }
 
 export function useCompanyAuth() {
