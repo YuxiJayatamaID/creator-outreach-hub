@@ -5,6 +5,7 @@ use reqwest::Url;
 #[derive(Clone)]
 pub struct Config {
     pub entra: Option<crate::auth::EntraConfig>,
+    pub usee_reader: Option<crate::usee::ReaderConfig>,
     pub supabase_url: Option<Url>,
     pub supabase_anon_key: String,
     pub monitor_url: Option<Url>,
@@ -26,6 +27,7 @@ impl Config {
         };
         Ok(Self {
             entra: crate::auth::EntraConfig::from_env()?,
+            usee_reader: crate::usee::ReaderConfig::from_env()?,
             supabase_url,
             supabase_anon_key,
             monitor_url: optional_origin("MONITOR_API_URL")?,

@@ -88,6 +88,10 @@ container yang sedang berjalan.
 
 ## Uji penerimaan Helmi
 
+Untuk menampilkan ringkasan email setelah login, ikuti
+[panduan koneksi baca USEE](USEE_EMAIL_READER.md). Kunci reader dipasang khusus
+pada staging. Login sendiri tidak memberikan hak membaca data sumber.
+
 1. Buka website pada browser dengan penyimpanan bersih: halaman login muncul.
 2. Pilih akun Helmi dan selesaikan login/Authenticator di Microsoft.
 3. Aplikasi menampilkan identitas Helmi yang benar, tanpa isi email/PIC lain.

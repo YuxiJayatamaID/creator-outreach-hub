@@ -19,12 +19,17 @@ describe('company authentication boundary', () => {
     const user = { id: 'synthetic-ms-identity', name: 'PIC uji', email: 'pic@example.invalid' }
     const fetch = vi.fn().mockResolvedValueOnce(json({ configured: true })).mockResolvedValueOnce(json({ user, csrfToken: 'synthetic-csrf' }))
     vi.stubGlobal('fetch', fetch)
-    expect(await loadCompanyAuth()).toEqual({ status: 'signed-in', user, csrfToken: 'synthetic-csrf' })
+    expect(await loadCompanyAuth()).toEqual({ status: 'signed-in', user, csrfToken: 'synthetic-csrf', companyReaderConfigured: false })
     expect(fetch).toHaveBeenLastCalledWith('/api/auth/me', expect.objectContaining({ credentials: 'same-origin', cache: 'no-store' }))
   })
   it('does not fall back to demo on a broken authentication service', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({}, 503)))
     await expect(loadCompanyAuth()).rejects.toThrow('belum bisa diperiksa')
+  })
+  it('enables the read view only with a verified server reader flag', async () => {
+    const user = { id: 'synthetic-ms-identity', name: 'PIC uji' }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json({ configured: true })).mockResolvedValueOnce(json({ user, csrfToken: 'synthetic-csrf', companyReaderConfigured: true })))
+    expect(await loadCompanyAuth()).toMatchObject({ status: 'signed-in', companyReaderConfigured: true })
   })
   it('rejects an incomplete server session', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json({ configured: true })).mockResolvedValueOnce(json({ user: { id: 'A', name: 'Uji' } })))

@@ -245,6 +245,41 @@ fn session(headers: &HeaderMap, config: &EntraConfig) -> Option<Session> {
     Some(session)
 }
 
+pub(crate) fn verified_identity(state: &AppState, headers: &HeaderMap) -> Result<String, Response> {
+    let config = state
+        .config
+        .entra
+        .as_ref()
+        .ok_or_else(|| error(StatusCode::SERVICE_UNAVAILABLE, "entra_not_configured"))?;
+    session(headers, config)
+        .map(|s| s.identity)
+        .ok_or_else(|| error(StatusCode::UNAUTHORIZED, "session_required"))
+}
+
+#[cfg(test)]
+pub(crate) fn synthetic_session_cookie(identity: &str, config: &EntraConfig) -> HeaderValue {
+    let session = Session {
+        identity: identity.into(),
+        tenant: config.tenant_id.clone(),
+        client: config.client_id.clone(),
+        name: "Synthetic test user".into(),
+        email: Some("test@example.invalid".into()),
+        expires_at: now() + 600,
+        csrf: "synthetic-csrf".into(),
+    };
+    let mut response = StatusCode::OK.into_response();
+    set_cookie(&mut response, SESSION_COOKIE, &session, 600, config);
+    HeaderValue::from_str(
+        response.headers()[header::SET_COOKIE]
+            .to_str()
+            .expect("test cookie")
+            .split(';')
+            .next()
+            .expect("cookie pair"),
+    )
+    .expect("valid cookie")
+}
+
 pub(crate) async fn configuration(State(state): State<AppState>) -> Json<serde_json::Value> {
     Json(
         json!({"provider":"microsoft-entra","configured":state.config.entra.is_some(),"dataConnected":false}),
@@ -257,7 +292,7 @@ pub(crate) async fn me(State(state): State<AppState>, headers: HeaderMap) -> Res
     let Some(session) = session(&headers, config) else {
         return error(StatusCode::UNAUTHORIZED, "session_required");
     };
-    Json(json!({"user":{"id":session.identity,"name":session.name,"email":session.email},"csrfToken":session.csrf,"dataConnected":false,"access":"pending_pic_integration"})).into_response()
+    Json(json!({"user":{"id":session.identity,"name":session.name,"email":session.email},"csrfToken":session.csrf,"dataConnected":false,"companyReaderConfigured":state.config.usee_reader.is_some(),"access":"read_only_pic_check_required"})).into_response()
 }
 
 async fn metadata(
@@ -488,6 +523,7 @@ mod tests {
     fn router(config: EntraConfig) -> axum::Router {
         crate::app(crate::config::Config {
             entra: Some(config),
+            usee_reader: None,
             supabase_url: None,
             supabase_anon_key: String::new(),
             monitor_url: None,
