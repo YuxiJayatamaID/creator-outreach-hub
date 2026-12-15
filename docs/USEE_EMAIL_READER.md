@@ -11,6 +11,12 @@ Kode koneksi disiapkan untuk staging. Akses nyata membutuhkan login Entra dan
 credential database reader khusus yang dipasang IT. Koneksi MCP di chat bukan
 credential aplikasi dan tidak dipindahkan ke server website.
 
+Kode sudah terpasang di staging pada 15 Desember 2026 dan tergabung melalui
+[PR #2](https://github.com/YuxiJayatamaID/creator-outreach-hub/pull/2).
+[Pemeriksaan kode dan fixture PostgreSQL](https://github.com/YuxiJayatamaID/creator-outreach-hub/actions/runs/49490517197)
+lulus. Pemeriksaan live masih menunjukkan `companyReaderConfigured:false` dan
+Entra belum aktif; koneksi ke email perusahaan belum dapat dinyatakan berhasil.
+
 Sumber yang diperlukan hanya:
 
 | Sumber | Kolom yang dibaca | Tujuan |
@@ -38,6 +44,8 @@ dirender sebagai HTML, dikirim ke AI, atau disimpan ke browser storage.
 - Maksimal dua permintaan database bersamaan, batas koneksi lima detik, query
   tiga detik, lock satu detik. Daftar maksimal 100 pesan per halaman, percakapan
   100 pesan terbaru; kegagalan tidak diganti dengan data demo atau angka nol.
+  Offset daftar dibatasi sampai 5000; gunakan pencarian yang lebih spesifik
+  atau Outlook untuk riwayat di luar batas tersebut.
 - RLS untuk reader membatasi anggota, mailbox dan pesan secara terpisah dari
   filter backend. Perubahan status/penugasan berlaku pada permintaan berikutnya.
 - TLS wajib dengan pemeriksaan sertifikat/hostname. Role owner, service-role,

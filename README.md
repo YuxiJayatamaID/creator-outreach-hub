@@ -3,6 +3,11 @@ this is personalized email that diffrent from outlook -- created straight from h
 
 ## Rust backend
 
+For company Microsoft sign-in and saved USEE email summaries, follow the
+[Entra setup](docs/ENTRA_LAUNCH.md) and [read-only email connection guide](docs/USEE_EMAIL_READER.md).
+The company reader uses verified PIC assignments and a dedicated read-only
+connection; its activation is separate from the legacy Supabase gateway below.
+
 The React/TypeScript UI now sends Supabase data requests through a Rust/Axum
 server. The server validates each session with Supabase Auth, restricts the
 accessible resources, forwards the user's JWT so existing RLS policies still
