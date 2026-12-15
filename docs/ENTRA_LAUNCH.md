@@ -9,6 +9,24 @@ yang tercatat di `cloudflare/DEPLOYMENT.md`. Pemeriksaan live mengonfirmasi
 `configured:false` dan `dataConnected:false`. Login Microsoft dan uji akun
 pilot belum dilakukan; konfigurasi Entra masih perlu diselesaikan.
 
+## Staging untuk uji Helmi
+
+Staging aktif mulai 15 Desember 2026. Gunakan lingkungan ini untuk pengaturan
+dan uji login pertama, dengan data contoh. Konfigurasi dan secret milik staging
+dipasang pada Worker `creator-outreach-hub-staging` secara terpisah.
+
+| Lingkungan | Website | Alamat balik login (Web redirect URI) |
+| --- | --- | --- |
+| Staging — uji Helmi | https://creator-outreach-hub-staging.yuxijayatama-operational.workers.dev | https://creator-outreach-hub-staging.yuxijayatama-operational.workers.dev/api/auth/callback |
+| Website utama | https://personalizedemailreachout.yuxijayatama-operational.workers.dev | https://personalizedemailreachout.yuxijayatama-operational.workers.dev/api/auth/callback |
+
+Untuk staging, nilai `APP_ORIGIN` saat aktivasi adalah
+`https://creator-outreach-hub-staging.yuxijayatama-operational.workers.dev`.
+Pasang seluruh konfigurasi Entra bersamaan sesuai bagian konfigurasi di bawah.
+Gunakan cookie key berbeda untuk masing-masing lingkungan. Pengaturan Entra
+dan uji login Microsoft masih menunggu tim IT; halaman staging yang terbuka
+belum berarti login atau pemisahan data PIC sudah lolos pengujian.
+
 ## Pengaturan aplikasi Microsoft
 
 Periksa App Registration USEE yang sudah disetujui sebelum memutuskan memakai
@@ -19,8 +37,8 @@ daftar aplikasi dan redirect URI aktual belum berhasil diperiksa.
 
 - Account type: tenant perusahaan saja (single tenant).
 - Platform redirect: **Web**, bukan SPA atau mobile.
-- Redirect URI tepat:
-  `https://personalizedemailreachout.yuxijayatama-operational.workers.dev/api/auth/callback`
+- Redirect URI tepat: gunakan alamat balik sesuai lingkungan pada tabel di atas.
+  Mulai dengan staging untuk uji Helmi.
 - Flow: authorization code dengan PKCE, state dan nonce.
 - Scope: `openid profile email`. Tidak meminta `Mail.Read`, `Mail.Send`,
   `User.Read`, atau `offline_access`.

@@ -4,8 +4,10 @@
   "type": "module",
   "scripts": {
     "deploy": "wrangler deploy --config ../wrangler.production.jsonc",
+    "deploy:staging": "wrangler deploy --config ../wrangler.staging.jsonc",
     "deploy:source": "wrangler deploy --config ../wrangler.jsonc",
-    "check": "wrangler deploy --config ../wrangler.jsonc --dry-run --containers-rollout=none"
+    "check": "wrangler deploy --config ../wrangler.jsonc --dry-run --containers-rollout=none",
+    "check:staging": "wrangler deploy --config ../wrangler.staging.jsonc --dry-run --containers-rollout=none"
   },
   "devDependencies": { "wrangler": "4.173.1" }
 }

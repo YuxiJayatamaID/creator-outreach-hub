@@ -65,3 +65,4 @@ jobs:
           node-version: 22
       - run: npm --prefix cloudflare ci
       - run: npm --prefix cloudflare run check
+      - run: npm --prefix cloudflare run check:staging

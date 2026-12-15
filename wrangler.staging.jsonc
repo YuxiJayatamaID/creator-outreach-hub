@@ -1,0 +1,26 @@
+{
+  "$schema": "./cloudflare/node_modules/wrangler/config-schema.json",
+  "name": "creator-outreach-hub-staging",
+  "main": "cloudflare/staging-worker.js",
+  "compatibility_date": "2026-12-14",
+  "workers_dev": true,
+  "account_id": "eb6cf93ef06f8f01a1b07c9a9f8c8573",
+  "containers": [
+    {
+      "class_name": "OutreachContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "image": "registry.cloudflare.com/eb6cf93ef06f8f01a1b07c9a9f8c8573/personalizedemailreachout@sha256:1dcc3962ad1ad41982221c59941ca370f82b91df837960cc930983230e403605"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "OUTREACH_CONTAINER", "class_name": "OutreachContainer" }]
+  },
+  "exports": {
+    "OutreachContainer": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "vars": { "HUB_READ_ONLY": "true" }
+}

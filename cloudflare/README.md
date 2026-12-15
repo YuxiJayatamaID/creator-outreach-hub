@@ -11,6 +11,10 @@ configuration does not activate or upgrade a paid subscription automatically.
 
 ## Configuration
 
+For the separate test environment, use [the staging instructions](STAGING.md)
+and `wrangler.staging.jsonc`. Its deploy command targets only staging:
+`npm run deploy:cloudflare:staging`.
+
 Install the isolated deployment tools (`npm --prefix cloudflare ci`) and use
 `node cloudflare/node_modules/wrangler/bin/wrangler.js whoami` to verify the intended account. In `wrangler.jsonc`, set
 the two public frontend build arguments in `containers[0].images.base.build_vars` if using
