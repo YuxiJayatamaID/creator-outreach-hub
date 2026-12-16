@@ -10,6 +10,7 @@ const errors: Record<string, string> = {
   draft_already_handled: 'Draft ini sudah diproses. Muat ulang Outbox dan cek Outlook sebelum membuat pengiriman lain.',
   outlook_message_not_found: 'Email ini tidak tersedia di kotak email akunmu.',
   reply_recipient_changed: 'Penerima balasan berubah. Buka ulang email dan buat draft baru.',
+  outlook_multiple_reply_recipients: 'Email ini mempunyai beberapa alamat balasan. Untuk pilot ini, balas melalui Outlook agar semua penerima bisa kamu periksa.',
   outlook_busy: 'Outlook sedang membatasi permintaan. Tunggu sebentar lalu muat ulang.',
 }
 async function request(path: string, signal?: AbortSignal, mutation?: { csrf: string; body: unknown }) {

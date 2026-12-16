@@ -113,7 +113,12 @@ impl GraphConfig {
         client: &reqwest::Client,
         id: &str,
     ) -> Result<(), Response> {
-        if !valid_id(id) {
+        if id.is_empty()
+            || id.len() > 2048
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"_-+/=".contains(&b))
+        {
             return Err(unavailable());
         }
         self.store(client, json!({"op":"delete","key":format!("token:{id}")}))
@@ -545,6 +550,22 @@ fn email(value: &str) -> bool {
             .split_once('@')
             .is_some_and(|(a, b)| !a.is_empty() && b.contains('.') && !b.contains('@'))
 }
+
+fn reply_recipient(message: &Value) -> Result<String, Response> {
+    let reply_to = message["replyTo"].as_array();
+    if reply_to.is_some_and(|rows| rows.len() > 1) {
+        return Err(error(
+            StatusCode::BAD_REQUEST,
+            "outlook_multiple_reply_recipients",
+        ));
+    }
+    reply_to
+        .and_then(|rows| rows.first())
+        .and_then(|row| row["emailAddress"]["address"].as_str())
+        .or(message["from"]["emailAddress"]["address"].as_str())
+        .map(str::to_owned)
+        .ok_or_else(invalid)
+}
 async fn save_draft(
     state: &AppState,
     headers: &HeaderMap,
@@ -561,13 +582,7 @@ async fn save_draft(
             return Err(invalid());
         }
         let original = source(state, &a, id).await?;
-        let to = original["replyTo"]
-            .as_array()
-            .and_then(|r| r.first())
-            .and_then(|r| r["emailAddress"]["address"].as_str())
-            .or(original["from"]["emailAddress"]["address"].as_str())
-            .ok_or_else(invalid)?
-            .to_owned();
+        let to = reply_recipient(&original)?;
         let subject = original["subject"]
             .as_str()
             .unwrap_or("(Tanpa subjek)")
@@ -687,12 +702,8 @@ async fn send(
     }
     let (target, payload) = if let Some(message_id) = &draft.message_id {
         let original = source(state, &a, message_id).await?;
-        let to = original["replyTo"]
-            .as_array()
-            .and_then(|r| r.first())
-            .and_then(|r| r["emailAddress"]["address"].as_str())
-            .or(original["from"]["emailAddress"]["address"].as_str());
-        if to != Some(draft.to.as_str()) {
+        let to = reply_recipient(&original)?;
+        if to != draft.to {
             return Err(error(StatusCode::CONFLICT, "reply_recipient_changed"));
         }
         (
@@ -1089,5 +1100,6 @@ mod tests {
             &["https://graph.microsoft.com/Mail.Read".into()],
             "Mail.Read"
         ));
+        assert!(reply_recipient(&json!({"replyTo":[{"emailAddress":{"address":"one@example.invalid"}},{"emailAddress":{"address":"two@example.invalid"}}]})).is_err());
     }
 }
