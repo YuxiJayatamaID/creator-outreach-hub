@@ -113,12 +113,7 @@ impl GraphConfig {
         client: &reqwest::Client,
         id: &str,
     ) -> Result<(), Response> {
-        if id.is_empty()
-            || id.len() > 2048
-            || !id
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"_-+/=".contains(&b))
-        {
+        if !valid_id(id) {
             return Err(unavailable());
         }
         self.store(client, json!({"op":"delete","key":format!("token:{id}")}))
@@ -131,7 +126,12 @@ impl GraphConfig {
             .expect("fixed Graph path")
     }
     fn message_target(&self, id: &str, reply: bool) -> Result<reqwest::Url, Response> {
-        if !valid_id(id) {
+        if id.is_empty()
+            || id.len() > 2048
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"_-+/=".contains(&b))
+        {
             return Err(invalid());
         }
         let mut url = self.target("messages/");
@@ -1089,6 +1089,22 @@ mod tests {
         .unwrap();
         let sealed = config.seal_data(TOKEN, &json!({"access_token":"synthetic-private-value"}));
         assert!(!sealed.contains("synthetic-private-value"));
+        let graph = GraphConfig {
+            send_enabled: false,
+            store_origin: config.origin.clone(),
+            store_key: "k".repeat(64),
+            graph_origin: reqwest::Url::parse("https://graph.microsoft.com/").unwrap(),
+            pilot: None,
+            synthetic_member: true,
+        };
+        assert!(
+            graph
+                .message_target("AA/BB=", false)
+                .unwrap()
+                .path()
+                .contains("/messages/AA%2FBB")
+        );
+        assert!(graph.message_target("../other", false).is_err());
         assert!(config.open_data::<Value>(DRAFT, &sealed).is_none());
         let value = message_view(
             &json!({"body":{"contentType":"html","content":"<script>secret</script>"},"bodyPreview":"safe preview","webLink":"javascript:alert(1)"}),
