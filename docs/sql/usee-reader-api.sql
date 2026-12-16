@@ -61,12 +61,13 @@ SET LOCAL ROLE creator_outreach_reader;
 CREATE OR REPLACE FUNCTION creator_outreach_private.read_email(
   p_identity text,p_operation text,p_payload jsonb DEFAULT '{}'::jsonb
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
-SET search_path=pg_catalog SET row_security=on SET app.outreach_identity=''
+SET search_path=pg_catalog SET row_security=on
 SET lock_timeout='1s' SET statement_timeout='3s'
 AS $$
 DECLARE key_text text; box text; search_text text; page_limit integer; page_offset integer;
   conversation_id text; message_key text; rows_json jsonb; result_rows jsonb;
   allowed_keys text[]; more_rows boolean;
+  previous_identity text:=current_setting('app.outreach_identity',true);
 BEGIN
   key_text:=coalesce(nullif(current_setting('request.headers',true),'')::jsonb->>'x-outreach-reader-key','');
   IF key_text !~ '^[A-Za-z0-9_-]{64}$' OR
@@ -98,6 +99,7 @@ BEGIN
       ORDER BY b.mailbox),'[]'::jsonb) INTO result_rows
     FROM usee_workspace.ew_mailboxes b JOIN usee_workspace.members u ON u.id=b.owner
     WHERE u.identity=p_identity AND u.status='active' AND b.status='verified';
+    PERFORM set_config('app.outreach_identity',coalesce(previous_identity,''),true);
     RETURN jsonb_build_object('dataConnected',true,'readOnly',true,'mailboxes',result_rows);
   END IF;
   box:=p_payload->>'mailbox';
@@ -153,9 +155,14 @@ BEGIN
     CASE WHEN p_operation='conversation' THEN -ordinality ELSE ordinality END),'[]'::jsonb)
   INTO result_rows FROM jsonb_array_elements(rows_json) WITH ORDINALITY t(value,ordinality)
   WHERE ordinality<=page_limit;
+  PERFORM set_config('app.outreach_identity',coalesce(previous_identity,''),true);
   RETURN jsonb_build_object('dataConnected',true,'readOnly',true,'messages',result_rows,'hasMore',more_rows);
 EXCEPTION WHEN invalid_text_representation OR numeric_value_out_of_range THEN
+  PERFORM set_config('app.outreach_identity',coalesce(previous_identity,''),true);
   RAISE SQLSTATE 'PT400' USING MESSAGE='invalid_company_query';
+WHEN OTHERS THEN
+  PERFORM set_config('app.outreach_identity',coalesce(previous_identity,''),true);
+  RAISE;
 END $$;
 COMMENT ON FUNCTION creator_outreach_private.read_email(text,text,jsonb) IS 'creator-outreach-read-api-v1';
 REVOKE ALL ON FUNCTION creator_outreach_private.read_email(text,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
