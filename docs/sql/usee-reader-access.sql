@@ -1,4 +1,6 @@
 -- REVIEW PROPOSAL ONLY. The agent does not apply this to production.
+-- Source grants for the NOLOGIN Data API helper. Do not enable a company
+-- Supabase database login; see USEE_READER_API.md for the scoped HTTP gateway.
 -- An authorized database maintainer must review/install it through the
 -- company's normal access process, after verifying the three source tables.
 -- No source rows, existing roles, existing policies or automation are changed.
