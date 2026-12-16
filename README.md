@@ -3,6 +3,12 @@ this is personalized email that diffrent from outlook -- created straight from h
 
 ## Rust backend
 
+For direct Outlook reading and reviewed sending without Power Automate, use the
+[Microsoft Graph pilot guide](docs/OUTLOOK_GRAPH.md). This opt-in transport keeps
+tokens on the server, addresses only the signed-in mailbox and uses a separate
+per-user draft/send store. The existing modules and queues below are retained;
+AI, bulk and unattended scheduling need their own transport integration.
+
 For company Microsoft sign-in and saved USEE email summaries, follow the
 [Entra setup](docs/ENTRA_LAUNCH.md) and [read-only email connection guide](docs/USEE_EMAIL_READER.md).
 The company reader uses verified PIC assignments and a dedicated read-only

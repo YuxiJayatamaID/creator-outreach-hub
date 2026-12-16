@@ -22,6 +22,7 @@ const CampaignPage = lazy(() => import('./dashboard/CampaignPage').then((m) => (
 const AdminPage = lazy(() => import('./dashboard/AdminPage').then((m) => ({ default: m.AdminPage })))
 const EmailTemplatePage = lazy(() => import('./dashboard/emailtemplate/EmailTemplatePage').then((m) => ({ default: m.EmailTemplatePage })))
 const CompanyInbox = lazy(() => import('./dashboard/CompanyInbox').then(m => ({ default: m.CompanyInbox })))
+const OutlookInbox = lazy(() => import('./dashboard/OutlookInbox').then(m => ({ default: m.OutlookInbox })))
 
 const PAGE_FALLBACK = <div className="flex flex-1 items-center justify-center p-10 text-sm text-gray-400">Loading…</div>
 
@@ -155,6 +156,7 @@ export default function App() {
   if (state.status === 'loading') return <Splash />
   if (state.status === 'error') return <ConnectionError message={state.message} />
   if (state.status === 'signed-out') return <MicrosoftLoginGate />
+  if (state.status === 'signed-in' && state.graphConfigured) return <Suspense fallback={<Splash />}><OutlookInbox key={state.user.id} state={state} signOut={signOut} /></Suspense>
   if (state.status === 'signed-in') return state.companyReaderConfigured
     ? <Suspense fallback={<Splash />}><CompanyInbox key={state.user.id} state={state} signOut={signOut} /></Suspense>
     : <CompanyWelcome state={state} signOut={signOut} />

@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod config;
+pub mod graph;
 mod policy;
 pub mod usee;
 
@@ -51,6 +52,13 @@ pub fn app(config: Config) -> Result<Router, reqwest::Error> {
         .route("/api/company/mailboxes", get(usee::mailboxes))
         .route("/api/company/messages", get(usee::messages))
         .route("/api/company/conversation", get(usee::conversation))
+        .route("/api/outlook/messages", get(graph::messages))
+        .route("/api/outlook/conversation", get(graph::conversation))
+        .route(
+            "/api/outlook/drafts",
+            get(graph::drafts).post(graph::create_draft),
+        )
+        .route("/api/outlook/drafts/{id}/send", post(graph::send_draft))
         .route("/api/supabase/{*path}", any(supabase))
         .route("/api/v1/sample-requests", any(monitor))
         .route("/api", any(not_found))
@@ -69,7 +77,7 @@ pub fn app(config: Config) -> Result<Router, reqwest::Error> {
 
 async fn health(State(state): State<AppState>) -> Json<Value> {
     Json(
-        json!({ "ok": true, "backend": "rust", "supabaseConfigured": state.config.supabase_url.is_some(), "entraConfigured": state.config.entra.is_some(), "companyReaderConfigured": state.config.usee_reader.is_some(), "readOnly": state.config.read_only }),
+        json!({ "ok": true, "backend": "rust", "supabaseConfigured": state.config.supabase_url.is_some(), "entraConfigured": state.config.entra.is_some(), "companyReaderConfigured": state.config.usee_reader.is_some(), "outlookGraphConfigured":state.config.graph.is_some(),"outlookSendEnabled":state.config.graph.as_ref().is_some_and(|g|g.send_enabled),"legacyReadOnly":state.config.read_only,"readOnly": state.config.read_only&&!state.config.graph.as_ref().is_some_and(|g|g.send_enabled) }),
     )
 }
 

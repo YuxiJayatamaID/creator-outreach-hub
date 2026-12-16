@@ -1,8 +1,13 @@
 # Creator Outreach Hub staging
 
-- Latest Worker version: `3a6f60b3-5d34-4039-b4b3-e1b4ccc51777`.
-- Latest image source: `facd2f467e939397a71a83220b8903f843ea5723`.
-- Tested image build: https://github.com/YuxiJayatamaID/creator-outreach-hub/actions/runs/49694494717
+- Latest Worker version: `80c0b036-0636-4ede-ba2a-20c5cd766e59`.
+- Latest image source: `57c36edec2cdd08608c52eb0a2cd2ed1b42e0426`.
+- Tested image build: https://github.com/YuxiJayatamaID/creator-outreach-hub/actions/runs/49714159956
+
+The direct Outlook pilot uses delegated Graph permissions and a separate
+encrypted draft/send store; see [the Graph guide](../docs/OUTLOOK_GRAPH.md).
+Its banner asks users to check recipients/content before sending. The legacy
+Supabase source remains protected by its independent read-only setting.
 
 The current image is pinned in [`wrangler.staging.jsonc`](../wrangler.staging.jsonc).
 For Microsoft sign-in and the scoped read connection, use
@@ -11,7 +16,7 @@ For Microsoft sign-in and the scoped read connection, use
 pilot acceptance are verified separately; a health flag alone is not proof of a
 successful source read. Private connection details remain in the local handover.
 
-The staging banner describes read-only access. The primary deployment is not
+The staging banner describes the active pilot mode. The primary deployment is not
 part of this staging rollout. The release below records the initial demo launch;
 its configuration flags and connection status are a historical snapshot.
 

@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import { STORE_PATH, graphStoreRequest, expireGraphRecords } from './graph-store.js'
 
 const PORT = 3001
 const IDLE_TIMEOUT = 60_000
@@ -38,6 +39,10 @@ export class OutreachContainer extends DurableObject {
           USEE_READER_API_URL: this.env.USEE_READER_API_URL || '',
           USEE_READER_PUBLIC_KEY: this.env.USEE_READER_PUBLIC_KEY || '',
           USEE_READER_API_TOKEN: this.env.USEE_READER_API_TOKEN || '',
+          OUTLOOK_GRAPH_ENABLED: this.env.OUTLOOK_GRAPH_ENABLED || 'false',
+          OUTLOOK_GRAPH_SEND_ENABLED: this.env.OUTLOOK_GRAPH_SEND_ENABLED || 'false',
+          OUTLOOK_GRAPH_STORE_KEY: this.env.OUTLOOK_GRAPH_STORE_KEY || '',
+          OUTLOOK_GRAPH_PILOT_IDENTITY: this.env.OUTLOOK_GRAPH_PILOT_IDENTITY || '',
         },
       })
     }
@@ -66,11 +71,20 @@ export class OutreachContainer extends DurableObject {
     forwarded.headers.delete('host')
     return this.ctx.container.getTcpPort(PORT).fetch(forwarded)
   }
+
+  async graphStore(request) {
+    return graphStoreRequest(request, this.env, this.ctx.storage)
+  }
+
+  async alarm() {
+    await expireGraphRecords(this.ctx.storage)
+  }
 }
 
 export default {
   async fetch(request, env) {
     try {
+      if (new URL(request.url).pathname === STORE_PATH) return await env.OUTREACH_CONTAINER.getByName('app').graphStore(request)
       // One bounded instance; request data is not persisted in the adapter.
       return await env.OUTREACH_CONTAINER.getByName('app').fetch(request)
     } catch {

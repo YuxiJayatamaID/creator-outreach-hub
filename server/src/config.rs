@@ -6,6 +6,7 @@ use reqwest::Url;
 pub struct Config {
     pub entra: Option<crate::auth::EntraConfig>,
     pub usee_reader: Option<crate::usee::ReaderConfig>,
+    pub graph: Option<crate::graph::GraphConfig>,
     pub supabase_url: Option<Url>,
     pub supabase_anon_key: String,
     pub monitor_url: Option<Url>,
@@ -25,9 +26,16 @@ impl Config {
             "false" => false,
             _ => return Err("HUB_READ_ONLY must be true or false".into()),
         };
+        let entra = crate::auth::EntraConfig::from_env()?;
+        let graph = crate::graph::GraphConfig::from_env(entra.as_ref())?;
+        let usee_reader = crate::usee::ReaderConfig::from_env()?;
+        if graph.is_some() && usee_reader.is_none() {
+            return Err("A PIC-scoped company reader is required for Outlook Graph".into());
+        }
         Ok(Self {
-            entra: crate::auth::EntraConfig::from_env()?,
-            usee_reader: crate::usee::ReaderConfig::from_env()?,
+            entra,
+            graph,
+            usee_reader,
             supabase_url,
             supabase_anon_key,
             monitor_url: optional_origin("MONITOR_API_URL")?,

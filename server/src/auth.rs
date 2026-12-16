@@ -1,6 +1,5 @@
-//! Single-tenant Microsoft sign-in. No mailbox, Graph or database permission.
-//! The encrypted session survives container restarts; no Microsoft token is
-//! retained. A verified identity does NOT yet grant company data access.
+//! Single-tenant Microsoft sign-in. Graph is opt-in and delegated to the user.
+//! Browser cookies carry identity and an opaque reference, never Microsoft tokens.
 use std::{
     env,
     time::{SystemTime, UNIX_EPOCH},
@@ -41,6 +40,24 @@ pub struct EntraConfig {
 }
 
 impl EntraConfig {
+    pub(crate) fn seal_data<T: Serialize>(&self, name: &'static str, value: &T) -> String {
+        let mut jar = CookieJar::new();
+        jar.private_mut(&self.cookie_key).add(Cookie::new(
+            name,
+            serde_json::to_string(value).expect("serializable record"),
+        ));
+        jar.get(name).expect("encrypted record").value().to_owned()
+    }
+
+    pub(crate) fn open_data<T: DeserializeOwned>(
+        &self,
+        name: &'static str,
+        value: &str,
+    ) -> Option<T> {
+        let mut jar = CookieJar::new();
+        jar.add_original(Cookie::new(name, value.to_owned()));
+        serde_json::from_str(jar.private(&self.cookie_key).get(name)?.value()).ok()
+    }
     pub fn from_env() -> Result<Option<Self>, String> {
         let names = [
             "ENTRA_TENANT_ID",
@@ -123,7 +140,7 @@ impl EntraConfig {
     }
 }
 
-fn guid(value: &str) -> bool {
+pub(crate) fn guid(value: &str) -> bool {
     value.len() == 36
         && value.bytes().enumerate().all(|(i, b)| {
             if [8, 13, 18, 23].contains(&i) {
@@ -133,7 +150,7 @@ fn guid(value: &str) -> bool {
             }
         })
 }
-fn now() -> i64 {
+pub(crate) fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("system clock")
@@ -161,14 +178,16 @@ type MicrosoftToken = IdToken<
     CoreJwsSigningAlgorithm,
 >;
 #[derive(Serialize, Deserialize)]
-struct Session {
-    identity: String,
+pub(crate) struct Session {
+    pub(crate) identity: String,
     tenant: String,
     client: String,
     name: String,
     email: Option<String>,
-    expires_at: i64,
-    csrf: String,
+    pub(crate) expires_at: i64,
+    pub(crate) csrf: String,
+    #[serde(default)]
+    pub(crate) graph_session: Option<String>,
 }
 #[derive(Deserialize)]
 pub(crate) struct Callback {
@@ -246,18 +265,38 @@ fn session(headers: &HeaderMap, config: &EntraConfig) -> Option<Session> {
 }
 
 pub(crate) fn verified_identity(state: &AppState, headers: &HeaderMap) -> Result<String, Response> {
+    verified_session(state, headers).map(|s| s.identity)
+}
+
+pub(crate) fn verified_session(state: &AppState, headers: &HeaderMap) -> Result<Session, Response> {
     let config = state
         .config
         .entra
         .as_ref()
         .ok_or_else(|| error(StatusCode::SERVICE_UNAVAILABLE, "entra_not_configured"))?;
-    session(headers, config)
-        .map(|s| s.identity)
-        .ok_or_else(|| error(StatusCode::UNAUTHORIZED, "session_required"))
+    session(headers, config).ok_or_else(|| error(StatusCode::UNAUTHORIZED, "session_required"))
+}
+
+pub(crate) fn verify_csrf(config: &EntraConfig, session: &Session, headers: &HeaderMap) -> bool {
+    headers.get(header::ORIGIN).and_then(|h| h.to_str().ok())
+        == Some(config.origin.origin().ascii_serialization().as_str())
+        && headers
+            .get("x-csrf-token")
+            .and_then(|h| h.to_str().ok())
+            .is_some_and(|v| CsrfToken::new(v.into()) == CsrfToken::new(session.csrf.clone()))
 }
 
 #[cfg(test)]
 pub(crate) fn synthetic_session_cookie(identity: &str, config: &EntraConfig) -> HeaderValue {
+    synthetic_graph_session_cookie(identity, None, config)
+}
+
+#[cfg(test)]
+pub(crate) fn synthetic_graph_session_cookie(
+    identity: &str,
+    graph_session: Option<&str>,
+    config: &EntraConfig,
+) -> HeaderValue {
     let session = Session {
         identity: identity.into(),
         tenant: config.tenant_id.clone(),
@@ -266,6 +305,7 @@ pub(crate) fn synthetic_session_cookie(identity: &str, config: &EntraConfig) -> 
         email: Some("test@example.invalid".into()),
         expires_at: now() + 600,
         csrf: "synthetic-csrf".into(),
+        graph_session: graph_session.map(str::to_owned),
     };
     let mut response = StatusCode::OK.into_response();
     set_cookie(&mut response, SESSION_COOKIE, &session, 600, config);
@@ -292,7 +332,7 @@ pub(crate) async fn me(State(state): State<AppState>, headers: HeaderMap) -> Res
     let Some(session) = session(&headers, config) else {
         return error(StatusCode::UNAUTHORIZED, "session_required");
     };
-    Json(json!({"user":{"id":session.identity,"name":session.name,"email":session.email},"csrfToken":session.csrf,"dataConnected":false,"companyReaderConfigured":state.config.usee_reader.is_some(),"access":"read_only_pic_check_required"})).into_response()
+    Json(json!({"user":{"id":session.identity,"name":session.name,"email":session.email},"csrfToken":session.csrf,"dataConnected":false,"companyReaderConfigured":state.config.usee_reader.is_some(),"graphConfigured":state.config.graph.is_some(),"graphConnected":session.graph_session.is_some(),"graphSendEnabled":state.config.graph.as_ref().is_some_and(|g|g.send_enabled),"access":"pic_check_required"})).into_response()
 }
 
 async fn metadata(
@@ -320,8 +360,7 @@ pub(crate) async fn start(State(state): State<AppState>) -> Response {
     .set_redirect_uri(config.redirect())
     .set_auth_type(AuthType::RequestBody);
     let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
-    // Only identity scopes: no Mail.Read, Mail.Send, User.Read or offline_access.
-    let (url, csrf, nonce) = client
+    let mut authorization = client
         .authorize_url(
             CoreAuthenticationFlow::AuthorizationCode,
             CsrfToken::new_random,
@@ -330,8 +369,17 @@ pub(crate) async fn start(State(state): State<AppState>) -> Response {
         .add_scope(Scope::new("profile".into()))
         .add_scope(Scope::new("email".into()))
         .add_extra_param("prompt", "select_account")
-        .set_pkce_challenge(challenge)
-        .url();
+        .set_pkce_challenge(challenge);
+    if let Some(graph) = &state.config.graph {
+        authorization =
+            authorization.add_scope(Scope::new("https://graph.microsoft.com/Mail.Read".into()));
+        if graph.send_enabled {
+            authorization =
+                authorization.add_scope(Scope::new("https://graph.microsoft.com/Mail.Send".into()));
+        }
+    }
+    // No application permissions, shared-mailbox scope or offline refresh grant.
+    let (url, csrf, nonce) = authorization.url();
     let login = Login {
         state: csrf.secret().clone(),
         nonce: nonce.secret().clone(),
@@ -385,6 +433,7 @@ fn verify_identity(
         email,
         expires_at,
         csrf: CsrfToken::new_random().secret().clone(),
+        graph_session: None,
     })
 }
 
@@ -445,7 +494,7 @@ pub(crate) async fn callback(
     };
     let verifier = client.id_token_verifier();
     let nonce = Nonce::new(login.nonce);
-    let session = match verify_identity(&token, &verifier, &nonce, config, now()) {
+    let mut session = match verify_identity(&token, &verifier, &nonce, config, now()) {
         Ok(v) => v,
         Err(_) => return failure("failed"),
     };
@@ -465,6 +514,23 @@ pub(crate) async fn callback(
         };
         if actual != *expected {
             return failure("failed");
+        }
+    }
+    if state.config.graph.is_some() {
+        let scopes: Vec<&str> = response
+            .scopes()
+            .map(|v| v.iter().map(|s| s.as_str()).collect())
+            .unwrap_or_default();
+        if let Err(code) = crate::graph::complete_login(
+            &state,
+            &mut session,
+            response.access_token().secret(),
+            response.expires_in().map(|v| v.as_secs()),
+            &scopes,
+        )
+        .await
+        {
+            return failure(code);
         }
     }
     let mut result = Redirect::to("/").into_response();
@@ -496,6 +562,11 @@ pub(crate) async fn logout(State(state): State<AppState>, headers: HeaderMap) ->
         return error(StatusCode::FORBIDDEN, "invalid_origin");
     }
     let mut response = StatusCode::NO_CONTENT.into_response();
+    if let (Some(graph), Some(id)) = (&state.config.graph, &session.graph_session)
+        && graph.remove_token(&state.client, id).await.is_err()
+    {
+        return error(StatusCode::SERVICE_UNAVAILABLE, "logout_unavailable");
+    }
     clear_cookie(&mut response, SESSION_COOKIE);
     clear_cookie(&mut response, LOGIN_COOKIE);
     response
@@ -522,6 +593,7 @@ mod tests {
     }
     fn router(config: EntraConfig) -> axum::Router {
         crate::app(crate::config::Config {
+            graph: None,
             entra: Some(config),
             usee_reader: None,
             supabase_url: None,
@@ -541,6 +613,7 @@ mod tests {
             email: Some("pic@example.invalid".into()),
             expires_at: now() + 300,
             csrf: "synthetic-csrf".into(),
+            graph_session: None,
         }
     }
     fn cookie_headers<T: Serialize>(
