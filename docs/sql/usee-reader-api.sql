@@ -32,7 +32,7 @@ BEGIN
   END IF;
   IF to_regprocedure('public.creator_outreach_read(text,text,jsonb)') IS NOT NULL AND
      (SELECT obj_description(oid,'pg_proc') FROM pg_proc WHERE oid=
-       'public.creator_outreach_read(text,text,jsonb)'::regprocedure) IS DISTINCT FROM
+       to_regprocedure('public.creator_outreach_read(text,text,jsonb)')) IS DISTINCT FROM
        'creator-outreach-read-api-v1' THEN
     RAISE EXCEPTION 'Do not replace an unrelated public function';
   END IF;
