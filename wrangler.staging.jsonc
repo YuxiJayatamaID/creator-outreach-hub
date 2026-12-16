@@ -11,7 +11,7 @@
       "scheduling_policy": "durable_object",
       "images": {
         "base": {
-          "image": "registry.cloudflare.com/eb6cf93ef06f8f01a1b07c9a9f8c8573/personalizedemailreachout@sha256:1258c1724e31a410a66f2ac1e321b55819e9c24dadc9e418d74e9ab967249c3d"
+          "image": "registry.cloudflare.com/eb6cf93ef06f8f01a1b07c9a9f8c8573/personalizedemailreachout@sha256:3d2a1ce9171bd9af54d804e9b177e7f1104f4e94af413bdd18acb118cd2108a3"
         }
       }
     }
@@ -22,5 +22,5 @@
   "exports": {
     "OutreachContainer": { "type": "durable-object", "storage": "sqlite" }
   },
-  "vars": { "HUB_READ_ONLY": "true" }
+  "vars": { "HUB_READ_ONLY": "true", "OUTLOOK_GRAPH_ENABLED": "true", "OUTLOOK_GRAPH_SEND_ENABLED": "true" }
 }

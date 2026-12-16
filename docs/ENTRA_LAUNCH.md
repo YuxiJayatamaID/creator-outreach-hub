@@ -1,5 +1,10 @@
 # Launch login Microsoft Entra
 
+Panduan ini menjelaskan login identitas dasar. Pilot Outlook langsung menambahkan
+izin mail hanya saat flag Graph dinyalakan; lihat [panduan Graph](OUTLOOK_GRAPH.md).
+Pembatasan PIC dan pemeriksaan token tetap berlaku. Mengaktifkan Graph tidak
+mengaktifkan pengirim atau mengubah antrean Power Automate yang lama.
+
 Status 14 Desember 2026: implementasi login disiapkan terpisah dari integrasi
 data PIC. Target uji pengguna adalah akun Helmi. Login tidak mengaktifkan
 pembacaan/kirim email atau akses database perusahaan.
