@@ -16,6 +16,8 @@ use tokio_postgres::{
     Config as PgConfig, Row,
     config::{Host, SslMode},
 };
+mod api;
+use api::ApiReader;
 
 const READER_ROLE: &str = "creator_outreach_reader";
 const SUPABASE_CA: &[u8] = include_bytes!("../certs/supabase-prod-ca-2021.crt");
@@ -25,12 +27,31 @@ const SCOPED_MESSAGES: &str = " FROM usee_workspace.ew_messages m JOIN usee_work
 
 #[derive(Clone)]
 pub struct ReaderConfig {
-    db: PgConfig,
+    db: Option<PgConfig>,
+    api: Option<ApiReader>,
     slots: Arc<Semaphore>,
 }
 impl ReaderConfig {
     pub fn from_env() -> Result<Option<Self>, String> {
         let value = env::var("USEE_DATABASE_URL").unwrap_or_default();
+        let origin = env::var("USEE_READER_API_URL").unwrap_or_default();
+        let public_key = env::var("USEE_READER_PUBLIC_KEY").unwrap_or_default();
+        let token = env::var("USEE_READER_API_TOKEN").unwrap_or_default();
+        if !origin.is_empty() || !public_key.is_empty() || !token.is_empty() {
+            if !value.trim().is_empty() {
+                return Err("Configure only one USEE reader transport".into());
+            }
+            return Ok(Some(Self {
+                db: None,
+                api: Some(ApiReader::new(
+                    &origin,
+                    &public_key,
+                    &token,
+                    &env::var("USEE_PROJECT_REF").unwrap_or_default(),
+                )?),
+                slots: Arc::new(Semaphore::new(2)),
+            }));
+        }
         if value.trim().is_empty() {
             return Ok(None);
         }
@@ -72,7 +93,8 @@ impl ReaderConfig {
             .connect_timeout(Duration::from_secs(5))
             .application_name("creator-outreach-readonly");
         Ok(Self {
-            db,
+            db: Some(db),
+            api: None,
             slots: Arc::new(Semaphore::new(2)),
         })
     }
@@ -82,10 +104,14 @@ impl ReaderConfig {
             .await
             .map_err(|_| ReadError::Unavailable)?
             .map_err(|_| ReadError::Unavailable)?;
+        if let Some(api) = &self.api {
+            return api.read(identity, operation).await;
+        }
         let tls = MakeTlsConnector::new(
             verified_reader_tls(SUPABASE_CA).map_err(|_| ReadError::Unavailable)?,
         );
-        let (mut client, connection) = timeout(Duration::from_secs(5), self.db.connect(tls))
+        let db = self.db.as_ref().ok_or(ReadError::Unavailable)?;
+        let (mut client, connection) = timeout(Duration::from_secs(5), db.connect(tls))
             .await
             .map_err(|_| ReadError::Unavailable)?
             .map_err(|_| ReadError::Unavailable)?;
@@ -175,14 +201,15 @@ impl ReadError {
         }
     }
 }
-#[derive(Serialize)]
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct Mailbox {
     mailbox: String,
     pic: String,
     mode: String,
 }
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SavedMessage {
     mailbox: String,
     message_id: String,
@@ -224,7 +251,7 @@ fn safe_outlook_link(value: &str) -> Option<String> {
     }
     Some(url.to_string())
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct MessageQuery {
     mailbox: String,
@@ -232,7 +259,7 @@ pub(crate) struct MessageQuery {
     offset: Option<u32>,
     search: Option<String>,
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ConversationQuery {
     mailbox: String,
@@ -328,7 +355,7 @@ mod tests {
             "postgres://creator_outreach_reader:synthetic@db.{project}.supabase.co/postgres"
         );
         let config = ReaderConfig::new(&direct, &project).unwrap();
-        assert_eq!(config.db.get_ssl_mode(), SslMode::Require);
+        assert_eq!(config.db.as_ref().unwrap().get_ssl_mode(), SslMode::Require);
         for url in [
             "postgres://postgres:synthetic@db.example.invalid/postgres".to_owned(),
             direct.replace("creator_outreach_reader:", "postgres:"),
@@ -417,7 +444,8 @@ mod tests {
             connection.await.unwrap();
         });
         let reader = ReaderConfig {
-            db: reader_url.parse().unwrap(),
+            db: Some(reader_url.parse().unwrap()),
+            api: None,
             slots: Arc::new(Semaphore::new(2)),
         };
         let boxes = reader.read(A, Operation::Mailboxes).await.unwrap();

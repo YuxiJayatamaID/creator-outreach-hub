@@ -1,5 +1,9 @@
 # Sambungan baca email dan penugasan USEE
 
+**Panduan aktif untuk Supabase: [jalur Data API](USEE_READER_API.md).** Role reader
+tetap NOLOGIN. Catatan koneksi PostgreSQL langsung di bawah adalah rancangan
+awal; langkah aktivasi LOGIN-nya tidak digunakan untuk Supabase dengan pg_net.
+
 Tujuan: setelah login Microsoft, pengguna membaca ringkasan email dari kotak
 yang ditugaskan kepadanya. Inbox dan detail percakapan tetap menjadi alur baca.
 Sinkronisasi, status baca Outlook, penugasan, draft, pengiriman dan antrean sumber

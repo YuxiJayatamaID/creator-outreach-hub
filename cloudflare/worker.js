@@ -35,6 +35,9 @@ export class OutreachContainer extends DurableObject {
           AUTH_COOKIE_KEY: this.env.AUTH_COOKIE_KEY || '',
           USEE_DATABASE_URL: this.env.USEE_DATABASE_URL || '',
           USEE_PROJECT_REF: this.env.USEE_PROJECT_REF || '',
+          USEE_READER_API_URL: this.env.USEE_READER_API_URL || '',
+          USEE_READER_PUBLIC_KEY: this.env.USEE_READER_PUBLIC_KEY || '',
+          USEE_READER_API_TOKEN: this.env.USEE_READER_API_TOKEN || '',
         },
       })
     }
