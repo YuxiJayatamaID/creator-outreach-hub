@@ -11,7 +11,7 @@
       "scheduling_policy": "durable_object",
       "images": {
         "base": {
-          "image": "registry.cloudflare.com/eb6cf93ef06f8f01a1b07c9a9f8c8573/personalizedemailreachout@sha256:99edefce4828328d348e1bdcd17d6a45943f13d5d6ffb940309fb7442bcad21e"
+          "image": "registry.cloudflare.com/eb6cf93ef06f8f01a1b07c9a9f8c8573/personalizedemailreachout@sha256:1258c1724e31a410a66f2ac1e321b55819e9c24dadc9e418d74e9ab967249c3d"
         }
       }
     }

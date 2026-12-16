@@ -1,5 +1,22 @@
 # Creator Outreach Hub staging
 
+- Latest Worker version: `3a6f60b3-5d34-4039-b4b3-e1b4ccc51777`.
+- Latest image source: `facd2f467e939397a71a83220b8903f843ea5723`.
+- Tested image build: https://github.com/YuxiJayatamaID/creator-outreach-hub/actions/runs/49694494717
+
+The current image is pinned in [`wrangler.staging.jsonc`](../wrangler.staging.jsonc).
+For Microsoft sign-in and the scoped read connection, use
+[the Entra guide](../docs/ENTRA_LAUNCH.md) and
+[the read API guide](../docs/USEE_READER_API.md). Server configuration and real
+pilot acceptance are verified separately; a health flag alone is not proof of a
+successful source read. Private connection details remain in the local handover.
+
+The staging banner describes read-only access. The primary deployment is not
+part of this staging rollout. The release below records the initial demo launch;
+its configuration flags and connection status are a historical snapshot.
+
+## Initial demo release
+
 - URL: https://creator-outreach-hub-staging.yuxijayatama-operational.workers.dev
 - Verified date: 2026-12-15.
 - Worker: `creator-outreach-hub-staging`.
