@@ -82,6 +82,44 @@ jobs:
           USEE_TEST_READER_URL: postgres://creator_outreach_reader:synthetic-reader-only@127.0.0.1:5432/postgres
         run: cargo test --manifest-path server/Cargo.toml --locked postgres_reader_isolation -- --ignored
 
+  usee-reader-api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: synthetic-ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated source and limited installer
+        env:
+          PGPASSWORD: synthetic-ci-only
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f server/tests/fixtures/usee-readonly.sql
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f docs/sql/usee-reader-access.sql
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f server/tests/fixtures/usee-api-installer.sql
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          template=Path('docs/sql/usee-reader-api.sql').read_text()
+          token_hash=hashlib.sha256(('a'*64).encode()).hexdigest()
+          Path('/tmp/reader-api.sql').write_text(template.replace('__OUTREACH_READER_KEY_SHA256__',token_hash))
+          PY
+      - name: Install as delegated ADMIN without existing SET or inheritance
+        env:
+          PGPASSWORD: synthetic-installer-only
+        run: |
+          psql -h 127.0.0.1 -U synthetic_installer -d postgres -v ON_ERROR_STOP=1 -f /tmp/reader-api.sql
+          psql -h 127.0.0.1 -U synthetic_installer -d postgres -v ON_ERROR_STOP=1 -f /tmp/reader-api.sql
+      - name: Verify scoped read API and unchanged queues
+        env:
+          PGPASSWORD: synthetic-ci-only
+        run: psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f server/tests/fixtures/usee-api-assertions.sql
+
   container:
     runs-on: ubuntu-latest
     steps:
