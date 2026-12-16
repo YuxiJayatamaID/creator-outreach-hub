@@ -63,6 +63,24 @@ error. A Microsoft `202 Accepted` is shown as accepted for processing, not
 confirmed delivery. Uncertain/sending outcomes require checking Outlook.
 New emails save a Sent Items copy; replies use the original message's reply API.
 
+## Reply steps in the pilot UI
+
+1. Select **Inbox · Email masuk**, then an incoming message. The Inbox action
+   always resets the folder and search, including when Sent Items was open.
+2. Select **Balas email** in the conversation header. Write in the inline editor
+   or use the greeting template, then select **Lanjut: periksa penerima & isi**.
+3. Check the server-resolved recipient, sender and complete body on the separate
+   review screen. The send action stays disabled until the review checkbox is
+   selected. Saving the draft alone never sends it.
+4. After submission, select **Cek email ini di Terkirim Outlook**. This opens the
+   real Sent Items folder with a subject search. Match recipient, time and body;
+   the button itself does not certify delivery. Sent messages show their
+   recipients and sent time. Incoming replies are written from Inbox.
+
+For the first real acceptance test, use an approved self-addressed test thread.
+Verify the reply in Sent Items and its received copy in Inbox. Do not use an
+unreviewed creator message to prove delivery or retry an uncertain submission.
+
 ## Pilot coverage and limits
 
 The pilot provides Inbox/Sent Items, search and paging, text conversation view,
