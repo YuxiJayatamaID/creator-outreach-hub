@@ -7,6 +7,9 @@ const errors: Record<string, string> = {
   cancelled: 'Proses masuk dibatalkan. Kamu bisa mencoba lagi.',
   unavailable: 'Microsoft belum bisa dihubungi. Coba lagi sebentar.',
   failed: 'Login belum berhasil diverifikasi. Silakan coba lagi.',
+  outlook_pic_required: 'Outlook langsung memerlukan akun pilot dengan penugasan PIC aktif. Hubungi pengelola jika penugasan perlu diperiksa.',
+  outlook_consent_required: 'Izin baca dan kirim Outlook belum lengkap. Minta IT menyetujui izin Microsoft Graph aplikasi ini, lalu masuk kembali.',
+  outlook_unavailable: 'Sambungan Outlook belum bisa disiapkan. Coba lagi sebentar.',
 }
 
 export function MicrosoftLoginGate() {
@@ -23,7 +26,7 @@ export function MicrosoftLoginGate() {
           <span aria-hidden="true" className="grid grid-cols-2 gap-0.5"><i className="h-2.5 w-2.5 bg-[#f35325]" /><i className="h-2.5 w-2.5 bg-[#81bc06]" /><i className="h-2.5 w-2.5 bg-[#05a6f0]" /><i className="h-2.5 w-2.5 bg-[#ffba08]" /></span>
           Masuk dengan Microsoft
         </a>
-        <p className="mt-5 text-xs leading-relaxed text-gray-500">Password tetap di halaman Microsoft. Login ini belum memberi aplikasi izin membaca atau mengirim email.</p>
+        <p className="mt-5 text-xs leading-relaxed text-gray-500">Password tetap di halaman Microsoft. Microsoft akan menampilkan izin yang diminta aplikasi. Email hanya dikirim setelah kamu memeriksa draft dan menyetujuinya.</p>
       </div>
     </main>
   )

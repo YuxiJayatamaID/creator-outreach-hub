@@ -99,6 +99,17 @@ impl ReaderConfig {
         })
     }
 
+    pub(crate) async fn verify_pic(&self, identity: &str) -> Result<(), Response> {
+        let value = self
+            .read(identity, Operation::Mailboxes)
+            .await
+            .map_err(ReadError::response)?;
+        if value["mailboxes"].as_array().is_none_or(Vec::is_empty) {
+            return Err(error(StatusCode::FORBIDDEN, "company_membership_required"));
+        }
+        Ok(())
+    }
+
     async fn read(&self, identity: &str, operation: Operation) -> Result<Value, ReadError> {
         let _slot = timeout(Duration::from_secs(3), self.slots.acquire())
             .await
@@ -236,7 +247,7 @@ fn saved_message(row: &Row) -> SavedMessage {
         outlook_link: safe_outlook_link(row.get(9)),
     }
 }
-fn safe_outlook_link(value: &str) -> Option<String> {
+pub(crate) fn safe_outlook_link(value: &str) -> Option<String> {
     let url = reqwest::Url::parse(value).ok()?;
     if value.len() > 8192
         || url.scheme() != "https"
@@ -504,6 +515,7 @@ mod tests {
         )
         .unwrap();
         let app = crate::app(crate::config::Config {
+            graph: None,
             entra: Some(entra.clone()),
             usee_reader: Some(reader.clone()),
             supabase_url: None,

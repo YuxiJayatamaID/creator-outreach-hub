@@ -24,7 +24,7 @@ export default {
     return new HTMLRewriter().on('body', {
       element(element) {
         element.prepend(
-          '<aside role="note" data-outreach-environment="staging" style="position:relative;z-index:1000;padding:10px 16px;background:#fff3cd;color:#713f12;border-bottom:1px solid #eab308;font:600 13px/1.5 system-ui;text-align:center">STAGING · Area uji coba — akses baca saja</aside>',
+          `<aside role="note" data-outreach-environment="staging" style="position:relative;z-index:1000;padding:10px 16px;background:#fff3cd;color:#713f12;border-bottom:1px solid #eab308;font:600 13px/1.5 system-ui;text-align:center">${env.OUTLOOK_GRAPH_ENABLED === 'true' ? 'STAGING · Uji Outlook langsung — periksa penerima dan isi sebelum mengirim' : 'STAGING · Area uji coba — akses baca saja'}</aside>`,
           { html: true },
         )
       },

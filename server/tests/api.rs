@@ -79,6 +79,7 @@ async fn echo(request: Request) -> Response {
 
 fn config(upstream: &Upstream, read_only: bool) -> Config {
     Config {
+        graph: None,
         entra: None,
         usee_reader: None,
         supabase_url: Some(upstream.url.clone()),
