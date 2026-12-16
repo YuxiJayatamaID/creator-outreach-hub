@@ -1,4 +1,4 @@
-export interface OutlookMessage { id: string; conversationId: string; subject: string; preview: string; sender: string; at: string; body: string; outlookLink: string | null; hasAttachments: boolean }
+export interface OutlookMessage { id: string; conversationId: string; subject: string; preview: string; sender: string; recipients?: string[]; sentAt?: string; at: string; body: string; outlookLink: string | null; hasAttachments: boolean }
 export interface OutlookDraft { id: string; revision: string; messageId: string | null; to: string; subject: string; body: string; status: string; createdAt: number; updatedAt: number }
 const errors: Record<string, string> = {
   session_required: 'Sesi masuk berakhir. Silakan masuk kembali.',
