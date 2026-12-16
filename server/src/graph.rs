@@ -443,7 +443,15 @@ fn message_view(m: &Value) -> Value {
     let safe_link = m["webLink"]
         .as_str()
         .and_then(crate::usee::safe_outlook_link);
-    json!({"id":m["id"],"conversationId":m["conversationId"],"subject":m["subject"],"preview":m["bodyPreview"],"sender":m["from"]["emailAddress"]["address"],"at":m["receivedDateTime"].as_str().or(m["sentDateTime"].as_str()),"body":text.chars().take(64000).collect::<String>(),"outlookLink":safe_link,"hasAttachments":m["hasAttachments"]==true})
+    let recipients: Vec<String> = m["toRecipients"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .take(20)
+        .filter_map(|r| r["emailAddress"]["address"].as_str())
+        .map(|s| s.chars().take(320).collect())
+        .collect();
+    json!({"id":m["id"],"conversationId":m["conversationId"],"subject":m["subject"],"preview":m["bodyPreview"],"sender":m["from"]["emailAddress"]["address"],"recipients":recipients,"sentAt":m["sentDateTime"],"at":m["receivedDateTime"].as_str().or(m["sentDateTime"].as_str()),"body":text.chars().take(64000).collect::<String>(),"outlookLink":safe_link,"hasAttachments":m["hasAttachments"]==true})
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1107,10 +1115,12 @@ mod tests {
         assert!(graph.message_target("../other", false).is_err());
         assert!(config.open_data::<Value>(DRAFT, &sealed).is_none());
         let value = message_view(
-            &json!({"body":{"contentType":"html","content":"<script>secret</script>"},"bodyPreview":"safe preview","webLink":"javascript:alert(1)"}),
+            &json!({"body":{"contentType":"html","content":"<script>secret</script>"},"bodyPreview":"safe preview","webLink":"javascript:alert(1)","toRecipients":[{"emailAddress":{"address":"recipient@example.invalid"}}],"sentDateTime":"2026-12-16T00:00:00Z"}),
         );
         assert_eq!(value["body"], "safe preview");
         assert!(value["outlookLink"].is_null());
+        assert_eq!(value["recipients"], json!(["recipient@example.invalid"]));
+        assert_eq!(value["sentAt"], "2026-12-16T00:00:00Z");
         assert!(!has_scope(&["Mail.Read.Shared".into()], "Mail.Read"));
         assert!(has_scope(
             &["https://graph.microsoft.com/Mail.Read".into()],

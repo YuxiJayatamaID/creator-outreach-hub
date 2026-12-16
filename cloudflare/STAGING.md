@@ -1,8 +1,15 @@
 # Creator Outreach Hub staging
 
-- Latest Worker version: `80c0b036-0636-4ede-ba2a-20c5cd766e59`.
-- Latest image source: `57c36edec2cdd08608c52eb0a2cd2ed1b42e0426`.
-- Tested image build: https://github.com/YuxiJayatamaID/creator-outreach-hub/actions/runs/49714159956
+- Latest Worker version: `4f5f16ca-ef6a-45a1-8644-b1caabdc8d1a`.
+- Latest image source: `85c3b41d0cf4fcfbd9b39e94358044e569988bf0`.
+- Tested image build: https://github.com/YuxiJayatamaID/creator-outreach-hub/actions/runs/49778495867
+
+The reply UI now opens incoming mail explicitly from Inbox, shows a prominent
+reply action and inline editor, then uses the existing separate approval step.
+A Sent Items action and recipient/sent-time display help users match a submission
+against their actual Outlook mailbox. These controls do not certify delivery.
+The change adds no Graph permission or source-data mutation. See the
+[reply walkthrough](../docs/OUTLOOK_GRAPH.md#reply-steps-in-the-pilot-ui).
 
 The direct Outlook pilot uses delegated Graph permissions and a separate
 encrypted draft/send store; see [the Graph guide](../docs/OUTLOOK_GRAPH.md).
