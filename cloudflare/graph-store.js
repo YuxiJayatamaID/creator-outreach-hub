@@ -43,12 +43,21 @@ export async function graphStoreRequest(request, env, storage) {
 }
 
 export async function expireGraphRecords(storage) {
-  const rows = await storage.list({ prefix: ROOT, limit: 1000 })
+  const cursorKey = 'graph-gc-v1'
+  const cursor = await storage.get(cursorKey)
+  const rows = await storage.list({ prefix: ROOT, limit: 500, ...(typeof cursor === 'string' ? { startAfter: cursor } : {}) })
   let next = Infinity
   for (const [key, row] of rows) {
     if (row.expiresAt <= Date.now()) await storage.delete(key)
     else next = Math.min(next, row.expiresAt)
   }
-  if (rows.size === 1000) next = Math.min(next, Date.now() + 60_000)
+  if (rows.size === 500) {
+    await storage.put(cursorKey, [...rows.keys()].at(-1))
+    next = Math.min(next, Date.now() + 60_000)
+  } else {
+    await storage.delete(cursorKey)
+    // A new pass also covers records created before the previous cursor.
+    if (cursor) next = Math.min(next, Date.now() + 60_000)
+  }
   if (Number.isFinite(next)) await storage.setAlarm(next)
 }

@@ -7,7 +7,7 @@ class Storage {
   async get(key) { return this.records.get(key) }
   async put(key, value) { this.records.set(key, value) }
   async delete(key) { return this.records.delete(key) }
-  async list({ prefix, limit, reverse }) { let rows = [...this.records].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b)); if (reverse) rows.reverse(); return new Map(rows.slice(0, limit)) }
+  async list({ prefix, limit, reverse, startAfter }) { let rows = [...this.records].filter(([k]) => k.startsWith(prefix) && (!startAfter || k > startAfter)).sort(([a], [b]) => a.localeCompare(b)); if (reverse) rows.reverse(); return new Map(rows.slice(0, limit)) }
   async getAlarm() { return this.alarm }
   async setAlarm(at) { this.alarm = at }
   async transaction(fn) { const prior = this.queue; let release; this.queue = new Promise(r => { release = r }); await prior; try { return await fn(this) } finally { release() } }
@@ -46,4 +46,12 @@ test('expired tokens are erased without touching a legacy record', async () => {
   await expireGraphRecords(storage)
   assert.equal(storage.records.size, 1)
   assert.deepEqual(await storage.get('legacy-queue'), { untouched: true })
+})
+test('expiry advances past a large draft prefix to reach expired tokens', async () => {
+  const storage = new Storage()
+  for (let i = 0; i < 501; i++) await storage.put('graph-v1:draft:' + String(i).padStart(8, '0'), { value: 'encrypted', expiresAt: Date.now() + 3600000 })
+  await storage.put('graph-v1:token:expired', { value: 'expired', expiresAt: Date.now() - 1 })
+  await expireGraphRecords(storage)
+  await expireGraphRecords(storage)
+  assert.equal(await storage.get('graph-v1:token:expired'), undefined)
 })

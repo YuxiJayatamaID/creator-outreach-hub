@@ -562,10 +562,10 @@ pub(crate) async fn logout(State(state): State<AppState>, headers: HeaderMap) ->
         return error(StatusCode::FORBIDDEN, "invalid_origin");
     }
     let mut response = StatusCode::NO_CONTENT.into_response();
-    if let (Some(graph), Some(id)) = (&state.config.graph, &session.graph_session) {
-        if graph.remove_token(&state.client, id).await.is_err() {
-            return error(StatusCode::SERVICE_UNAVAILABLE, "logout_unavailable");
-        }
+    if let (Some(graph), Some(id)) = (&state.config.graph, &session.graph_session)
+        && graph.remove_token(&state.client, id).await.is_err()
+    {
+        return error(StatusCode::SERVICE_UNAVAILABLE, "logout_unavailable");
     }
     clear_cookie(&mut response, SESSION_COOKIE);
     clear_cookie(&mut response, LOGIN_COOKIE);
