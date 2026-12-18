@@ -54,6 +54,13 @@ jobs:
       # Legacy replyEngine tests depend on Edge Function sources absent from this repo.
       - run: npm test -- --exclude src/lib/replyEngine.test.ts
       - run: npm run build
+      - run: npm run docs:check
+      - run: npm run test:db
+      - run: npm run build:team
+      - run: npm run build:pilot
+      - run: npm run test:ui
+        env:
+          TEAM_BROWSER: chrome
 
   usee-reader:
     runs-on: ubuntu-latest

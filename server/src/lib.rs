@@ -2,6 +2,7 @@ pub mod auth;
 pub mod config;
 pub mod graph;
 mod policy;
+mod team;
 pub mod usee;
 
 use std::{sync::Arc, time::Duration};
@@ -44,6 +45,8 @@ pub fn app(config: Config) -> Result<Router, reqwest::Error> {
     };
     let api = Router::new()
         .route("/api/health", get(health))
+        .route("/api/team/profile", get(team::profile).post(team::save))
+        .route("/api/team/suggest", post(team::suggest))
         .route("/api/auth/config", get(auth::configuration))
         .route("/api/auth/me", get(auth::me))
         .route("/api/auth/microsoft", get(auth::start))

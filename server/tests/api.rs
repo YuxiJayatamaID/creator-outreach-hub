@@ -108,6 +108,20 @@ async fn payload(response: Response) -> Value {
 }
 
 #[tokio::test]
+async fn team_routes_reject_legacy_bearer_without_approved_microsoft_pilot() {
+    let source = upstream().await;
+    for read_only in [true, false] {
+        let router = app(config(&source, read_only)).unwrap();
+        let response = router
+            .oneshot(request("GET", "/api/team/profile", "valid-session", ""))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+        assert_eq!(payload(response).await["error"], "read_only_pilot_required");
+    }
+}
+
+#[tokio::test]
 async fn data_transport_keeps_user_scope_queries_and_response_headers() {
     let upstream = upstream().await;
     let response = app(config(&upstream, false))

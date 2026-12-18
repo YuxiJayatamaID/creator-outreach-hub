@@ -1,4 +1,10 @@
 # Creator Outreach Hub
+
+## Team inbox preview
+
+Start with the [workflow guide](docs/team/Product.md), [architecture](docs/team/Architecture.md), [staging runbook](docs/team/Runbook.md) and [generated reference](docs/team/Reference.md).
+Use `npm run dev:team` for synthetic data. The Microsoft read-only pilot is a separate build. The existing application is described below.
+
 this is personalized email that diffrent from outlook -- created straight from helmi yesir
 
 ## Rust backend

@@ -289,6 +289,24 @@ struct Access<'a> {
     session: Session,
     token: TokenRecord,
 }
+
+pub(crate) async fn pilot_identity(
+    state: &AppState,
+    headers: &HeaderMap,
+    write: bool,
+) -> Result<String, Response> {
+    if !state.config.read_only
+        || state
+            .config
+            .graph
+            .as_ref()
+            .is_none_or(|cfg| cfg.send_enabled || cfg.pilot.is_none())
+    {
+        return Err(error(StatusCode::FORBIDDEN, "read_only_pilot_required"));
+    }
+    let verified = access(state, headers, write).await?;
+    Ok(actor(&verified.session.identity))
+}
 async fn access<'a>(
     state: &'a AppState,
     headers: &HeaderMap,

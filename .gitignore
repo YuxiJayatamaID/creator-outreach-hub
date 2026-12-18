@@ -29,3 +29,9 @@ dist-ssr
 .cloudflare-build/
 .dev.vars
 .dev.vars.*
+private-work/
+preview-dist/
+pilot-dist/
+test-results/
+playwright-report/
+.codebase-memory/

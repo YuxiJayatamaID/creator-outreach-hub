@@ -6,6 +6,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:team": "npm run docs:sync && vite --config vite.team.js",
+    "prebuild:team": "npm run docs:sync",
+    "build:team": "tsc -b && vite build --config vite.team.js && node scripts/guard-team.mjs",
+    "build:pilot": "tsc -b && vite build --config vite.team.js --mode pilot",
+    "test:team": "vitest run src/team",
+    "test:ui": "playwright test --config team.playwright.ts",
+    "test:db": "node --test scripts/team-db.test.mjs",
+    "docs:sync": "node scripts/team-docs.mjs",
+    "docs:check": "node scripts/team-docs.mjs --check",
     "deploy:cloudflare": "npm --prefix cloudflare run deploy",
     "deploy:cloudflare:staging": "npm --prefix cloudflare run deploy:staging",
     "build": "tsc -b && vite build",
@@ -17,6 +26,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
     "@supabase/supabase-js": "^2.118.0",
     "autoprefixer": "^10.6.2",
     "lucide-react": "^1.66.0",
@@ -27,9 +37,12 @@
     "tailwindcss": "^3.4.19"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@playwright/test": "^1.66.1",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "prettier": "^3.10.3",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",
     "vitest": "^1.6.0"
