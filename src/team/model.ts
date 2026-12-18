@@ -47,7 +47,9 @@ export function compose(t: Thread, s: Settings, c?: Campaign) {
   if (info.stop || info.declined || info.internal) return ''
   const lines: string[] = []
   const has = (label: string) => info.labels.includes(label)
-  if (info.claimed) lines.push('Thanks for the Showcase update!')
+  if (info.contextual)
+    lines.push('Thanks for the update! Could you confirm which items you added to your Showcase?')
+  else if (info.claimed) lines.push('Thanks for the Showcase update!')
   else if (has('Showcase')) lines.push('Which products would you like to add to your Showcase?')
   if (has('Paid')) lines.push('I’ll check the paid options with our team before confirming any terms.')
   if (has('Sample')) {
@@ -66,7 +68,9 @@ export function compose(t: Thread, s: Settings, c?: Campaign) {
   }
   if (has('Deal')) lines.push('Let me review the details with the team and get back to you.')
   if (has('LIVE')) lines.push('What time window works for your live stream?')
-  if (!info.claimed && !t.verified && (c?.showcase || s.requireShowcase) && has('Paid'))
+  if (info.progress.showcase === 'Claimed' && !info.claimed && has('Paid'))
+    lines.push('I’ll check the Showcase update you mentioned earlier.')
+  else if (!info.claimed && !t.verified && (c?.showcase || s.requireShowcase) && has('Paid'))
     lines.push('Have you already added the products to your Showcase?')
   if (!lines.length)
     lines.push(

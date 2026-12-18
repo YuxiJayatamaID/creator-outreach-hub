@@ -80,29 +80,39 @@ export function classify(text: string, settings: Settings) {
     /\b(out of office|automatic reply|undeliverable|newsletter|delivery status notification|internal memo)\b/i.test(
       message,
     )
+  const quotedPrice =
+    /\b(?:usd|eur|gbp|my fee is|i charge)\s*\d|\b\d[\d,.]*\s*(?:usd|eur|gbp|dollars?|(?:per|for (?:a|one)|\/)\s*(?:video|post|reel|live|deliverable))\b/.test(
+      message,
+    )
   const commitment =
+    quotedPrice ||
     /[$€£]\s*\d|\b(rate card|terms|accept|agreement|exclusiv\w*|contract|usage rights|payment|invoic\w*|my rate|guarantee\w*|approved|flat fee)\b/i.test(
       message,
     )
-  const claimed = message
-    .split(/[.!?\n]/)
-    .some(
-      (sentence) =>
-        /\b(added|put|listed)\b.{0,80}\bshowcase\b|\bshowcase\b.{0,20}\b(?:added|done)\b/.test(sentence) &&
-        !/\b(not|haven['’]t|didn['’]t|never|if|can i|should i|have you|once|did you)\b/.test(sentence),
-    )
-  const tokens = ' ' + message.replace(/[^\p{L}\p{N}]+/gu, ' ') + ' '
+  const sentences = message.split(/[.!?\n]/)
+  const claimed = sentences.some(
+    (sentence) =>
+      /\b(added|put|listed)\b.{0,80}\bshowcase\b|\bshowcase\b.{0,20}\b(?:added|done)\b/.test(sentence) &&
+      !/\b(not|haven['’]t|didn['’]t|never|if|can i|should i|have you|once|did you)\b/.test(sentence),
+  )
+  const tokens =
+    ' ' +
+    message
+      .replace(/\b(?:i|we|they) live (?:in|at|near|outside|on)\b/g, ' ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ') +
+    ' '
   const hits = settings.rules.filter(
     (rule) =>
       rule.enabled &&
-      rule.words.split(',').some((w) => {
-        const pattern = w
-          .trim()
-          .toLowerCase()
-          .replace(/[^\p{L}\p{N}]+/gu, ' ')
-          .trim()
-        return pattern && tokens.includes(' ' + pattern + ' ')
-      }),
+      ((rule.label === 'Paid' && quotedPrice) ||
+        rule.words.split(',').some((w) => {
+          const pattern = w
+            .trim()
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}]+/gu, ' ')
+            .trim()
+          return pattern && tokens.includes(' ' + pattern + ' ')
+        })),
   )
   const labels = stop
     ? ['Opt-out']
@@ -113,15 +123,23 @@ export function classify(text: string, settings: Settings) {
         : hits.length
           ? hits.map((r) => r.label)
           : ['Other']
+  const sampleSentences = sentences.filter((sentence) =>
+    /\b(?:samples?|free product|trial kit)\b/.test(sentence),
+  )
   const sample = !labels.includes('Sample')
     ? 'None'
-    : /(?:no option|unable|can['’]t|cannot|doesn['’]t|not (?:able|available|eligible)|won['’]t|issue|error|trouble|couldn['’]t)/.test(
-          message,
+    : sampleSentences.some((sentence) =>
+          /(?:no option|unable|can['’]t|cannot|doesn['’]t|not (?:able|available|eligible)|won['’]t|issue|error|trouble|couldn['’]t)/.test(
+            sentence,
+          ),
         )
       ? 'Blocked'
-      : /\b(?:submitted|sent in|requested|applied for)\b.{0,55}\bsamples?\b|\bsample request (?:has been |was )?submitted\b/.test(
-            message,
-          ) && !/\b(if|not|haven['’]t|never|didn['’]t)\b/.test(message)
+      : sampleSentences.some(
+            (sentence) =>
+              /\b(?:submitted|sent in|requested|applied for)\b.{0,55}\bsamples?\b|\bsample request (?:has been |was )?submitted\b/.test(
+                sentence,
+              ) && !/\b(if|not|haven['’]t|never|didn['’]t)\b/.test(sentence),
+          )
         ? 'Submitted'
         : 'Interested'
   const review = stop || declined || internal || !hits.length || commitment || sample === 'Blocked'

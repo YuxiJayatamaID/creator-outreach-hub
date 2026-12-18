@@ -1,4 +1,4 @@
-import { classify, type Settings } from './workflow'
+import { classify, currentText, type Settings } from './workflow'
 
 export type Message = { at: number; inbound: boolean; text: string; sourceId?: string; files?: string[] }
 export type Thread = {
@@ -55,8 +55,8 @@ export function triage(t: Thread, s: Settings) {
     last.inbound &&
     previous &&
     !previous.inbound &&
-    /^(?:yes[ ,.!-]*)?(?:done|updated|all set)[.!\s]*$/i.test(last.text.trim()) &&
-    /\bshowcase\b/i.test(previous.text) &&
+    /^(?:yes[ ,.!-]*)?(?:done|updated|all set)[.!\s]*$/i.test(currentText(last.text)) &&
+    /\bshowcase\b/i.test(currentText(previous.text)) &&
     result.primary === 'Other'
   if (contextual) {
     result.primary = 'Showcase'
@@ -95,7 +95,7 @@ function blocked(t: Thread, all: Thread[], s: Settings, kind: Kind, now: number)
     if (!latest(t).inbound && !due(t, s, now)) return 'Already replied'
     if (
       kind === 'auto' &&
-      (info.mode !== 'Automatic' || !latest(t).inbound || t.owner || (info.claimed && !t.verified))
+      (info.mode !== 'Automatic' || !latest(t).inbound || t.owner || info.progress.showcase === 'Claimed')
     )
       return 'Manual review'
   }
